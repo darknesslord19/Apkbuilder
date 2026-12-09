@@ -1,0 +1,70 @@
+name: APK Derle (gömülü Termux motoru)
+
+on:
+  push:
+    branches: [oodleco]
+    paths-ignore:
+      - '**.md'
+      - '.github/workflows/probe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@v4
+
+      - name: Android SDK paketleri (platform 30, NDK 22.1)
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-30" "build-tools;30.0.3" "ndk;22.1.7171670" > /dev/null
+
+      - name: JDK 11 kur (Termux'un Gradle 7.2 / AGP 4.2 sürümü için)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 11
+
+      - name: Termux kaynağını al (v0.118.3)
+        run: git clone --depth 1 --branch v0.118.3 https://github.com/termux/termux-app.git termux-app
+
+      - name: Darknes Lord eklerini uygula
+        run: python3 scripts/apply_overlay.py termux-app "${{ github.run_number }}"
+
+      - name: APK derle
+        working-directory: termux-app
+        env:
+          TERMUX_APP_VERSION_NAME: 0.118.3+dl${{ github.run_number }}
+          TERMUX_APK_VERSION_TAG: DarknesLord
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: APK'ları hazırla
+        run: |
+          D=termux-app/app/build/outputs/apk/debug
+          ls -la "$D"
+          mkdir -p out
+          cp "$D/termux-app_DarknesLord_arm64-v8a.apk" out/DarknesLord-arm64.apk
+          cp "$D/termux-app_DarknesLord_universal.apk" out/DarknesLord-universal.apk
+          ls -la out
+
+      - name: Artifact olarak yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: DarknesLord-APK
+          path: out/*.apk
+
+      - name: Release yayınla (son derleme)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete oodleco-latest --yes --cleanup-tag || true
+          gh release create oodleco-latest out/DarknesLord-arm64.apk out/DarknesLord-universal.apk \
+            --title "Darknes Lord (son derleme)" \
+            --notes "Gömülü Termux motorlu otomatik derleme: ${{ github.sha }}. Çoğu telefon için DarknesLord-arm64.apk dosyasını kurun." \
+            --target "${{ github.sha }}"

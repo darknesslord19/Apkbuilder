@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#12121a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Darknes Lord</title>
+<style>
+  :root{--acc:#a99bff;--accbg:#2a2147;--fs:1}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:#000;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation;overscroll-behavior:none}
+  body{font-family:Roboto,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#fff}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  #stage{width:576px;height:100vh;background:#0b0b12;position:absolute;left:0;top:0;transform-origin:0 0;-webkit-text-size-adjust:100%;overflow:hidden;display:flex;flex-direction:column}
+  svg{display:block}
+
+  .status{height:60px;padding:0 28px 0 32px;display:flex;align-items:center;justify-content:space-between;background:#12121a;font-size:19px;font-weight:500;flex:none}
+  .status .l{display:flex;align-items:center;gap:12px}
+  .status .r{display:flex;align-items:center;gap:7px}
+  .kbs{font-size:10px;line-height:11px;text-align:center;font-weight:600}
+  .batt{display:flex;align-items:center;gap:4px;font-size:17px}
+
+  .appbar{height:85px;padding-top:0;flex:none;background:#12121a;padding:0 22px 0 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1b1b27;position:relative;z-index:30}
+  .title b{display:block;font-size:24px;font-weight:700;line-height:26px}
+  .title span{display:flex;align-items:center;gap:10px;font-size:17px;color:#9b9bb0;margin-top:5px}
+  .title i{width:10px;height:10px;border-radius:50%;background:#3ddc6a;display:block;transition:background .3s}
+  .title i.off{background:#777}
+  .icons{display:flex;align-items:center}
+  .ib{width:46px;height:46px;display:flex;align-items:center;justify-content:center;color:#e8e8f2;position:relative;border-radius:12px}
+  .ib:active{background:#222236}
+  .ib.act{background:#2a2450;color:#b3a2ff;width:38px;height:38px;margin:0 4px 0 0;border-radius:9px}
+  .ib .dot{position:absolute;top:7px;right:9px;width:9px;height:9px;border-radius:50%;background:#3ddc6a}
+  .ib .dot.off{background:#666}
+
+  #main{flex:1;position:relative;min-height:0;width:100%;max-width:576px;align-self:center}
+  #welcome{position:absolute;inset:0;transition:opacity .25s;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:30px;overflow:hidden}
+  #welcome.hide{opacity:0;pointer-events:none}
+  .brand{width:376px;flex:none;height:95px;border-radius:30px;background:#1a1530;border:1.5px solid #3b3566;display:flex;align-items:center;padding-left:23px;gap:16px}
+  .logo{width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#c9c0ff,var(--acc));display:flex;align-items:center;justify-content:center;color:#1a1530;flex:none}
+  .brand b{font-size:31px;font-weight:700;display:block;line-height:32px}
+  .brand span{font-size:16.2px;font-weight:700;color:var(--acc);display:block;margin-top:3px}
+  h1{margin-top:38px;text-align:center;font-size:35px;font-weight:700}
+  .sub{width:504px;margin-top:18px;text-align:center;font-size:21px;line-height:29px;color:#9a9ab0}
+  .grid{margin-top:50px;width:516px;display:grid;grid-template-columns:250px 250px;column-gap:16px;row-gap:15px}
+  .card{height:173px;border-radius:20px;background:#141420;border:1.5px solid #272739;padding:17px;text-align:left;transition:transform .12s,border-color .2s}
+  .card:active{transform:scale(.97);border-color:var(--acc)}
+  .card .ic{width:44px;height:44px;border-radius:12px;background:var(--accbg);display:flex;align-items:center;justify-content:center;color:var(--acc)}
+  .card b{display:block;font-size:20.2px;font-weight:700;margin-top:16px;line-height:22px}
+  .card span{display:block;font-size:16px;line-height:23px;color:#9a9ab0;margin-top:9px}
+
+  /* chat */
+  #chat{position:absolute;inset:0;overflow-y:auto;padding:20px 18px 12px;display:none;flex-direction:column;gap:18px;scrollbar-width:thin;scrollbar-color:#2a2a3c transparent}
+  #chat.show{display:flex}
+  .m{font-size:calc(18.5px * var(--fs));line-height:1.5;animation:in .25s ease}
+  @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .m.u{align-self:flex-end;max-width:88%;background:#2a2450;border:1px solid #3b3566;padding:11px 15px;border-radius:20px 20px 6px 20px;word-break:break-word}
+  .m.u img{max-width:100%;max-height:200px;border-radius:12px;display:block;margin-bottom:8px}
+  .m.u .fl{font-size:14px;color:var(--acc);margin-bottom:6px}
+  .m.a{display:flex;gap:11px}
+  .m.a .av{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#c9c0ff,var(--acc));flex:none;display:flex;align-items:center;justify-content:center;color:#1a1530}
+  .m.a .bd{flex:1;min-width:0;color:#e6e6f0;word-break:break-word}
+  .bd pre{background:#0f0f18;border:1px solid #272739;border-radius:12px;padding:12px;overflow:auto;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;margin:8px 0;color:#d9d4ff;white-space:pre}
+  .bd code{background:#1c1c2e;padding:1px 6px;border-radius:6px;font:14px ui-monospace,Menlo,monospace;color:#d9d4ff}
+  .bd pre code{background:none;padding:0;font:inherit}
+  .typing{display:inline-flex;gap:5px;padding:10px 0}
+  .typing i{width:8px;height:8px;border-radius:50%;background:var(--acc);animation:bl 1s infinite}
+  .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+  @keyframes bl{0%,60%,100%{opacity:.25;transform:none}30%{opacity:1;transform:translateY(-4px)}}
+  .prev{margin-top:10px;border:1px solid #272739;border-radius:16px;overflow:hidden;background:#12121c}
+  .prev .bar{display:flex;gap:8px;padding:8px 10px;align-items:center;font-size:13.5px;color:#9a9ab0}
+  .prev .bar b{flex:1;color:#e6e6f0;font-weight:500}
+  .pill{background:var(--accbg);color:var(--acc);border-radius:14px;padding:5px 12px;font-size:14px;font-weight:500}
+  .pill:active{opacity:.7}
+  .prev iframe{width:100%;height:330px;border:0;background:#fff;display:block}
+  .prev pre{margin:0;border:0;border-radius:0;max-height:330px}
+  .steps{margin-top:10px;background:#12121c;border:1px solid #272739;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:9px;font-size:15px}
+  .steps div{display:flex;align-items:center;gap:10px;color:#8a8a9c}
+  .steps div.run{color:#fff}.steps div.ok{color:#8ef0ae}
+  .steps .sp{width:18px;height:18px;flex:none;display:flex;align-items:center;justify-content:center}
+  .spin{width:14px;height:14px;border:2px solid #3b3566;border-top-color:var(--acc);border-radius:50%;animation:rot .8s linear infinite}
+  @keyframes rot{to{transform:rotate(360deg)}}
+  .bar2{height:6px;background:#1c1c2e;border-radius:3px;overflow:hidden;margin-top:2px}
+  .bar2 i{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}
+
+  /* composer */
+  #composer{flex:none;width:100%;max-width:576px;align-self:center;padding:0 15px 14px;position:relative;z-index:20;background:#0b0b12}
+  #atts{display:none;gap:8px;padding:6px 0 8px;overflow-x:auto}
+  #atts.show{display:flex}
+  .att{flex:none;display:flex;align-items:center;gap:8px;background:#1c1c33;border:1px solid #3b3566;border-radius:14px;padding:5px 8px 5px 5px;font-size:14px;max-width:210px}
+  .att img{width:34px;height:34px;border-radius:9px;object-fit:cover}
+  .att .fi{width:34px;height:34px;border-radius:9px;background:var(--accbg);color:var(--acc);display:flex;align-items:center;justify-content:center}
+  .att span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chips{display:flex;gap:10px;padding:0 0 10px;height:45px;align-items:flex-start}
+  .chip{height:35px;border-radius:18px;background:#201b3b;display:flex;align-items:center;gap:8px;padding:0 10px 0 13px;font-size:17.5px;font-weight:500;color:#e9e5ff}
+  .chip svg:first-child{color:var(--acc)}
+  .chip:active{background:#2b2550}
+  .inputrow{display:flex;align-items:flex-end;gap:10px}
+  .plus{width:62px;height:62px;border-radius:50%;background:#1c1c33;display:flex;align-items:center;justify-content:center;flex:none;transition:transform .2s}
+  .plus.open{transform:rotate(45deg)}
+  .field{flex:1;min-height:64px;border-radius:32px;border:2px solid #3a3a4a;background:#0f0f18;display:flex;align-items:center;gap:8px;padding:0 14px 0 20px;transition:border-color .2s}
+  .field:focus-within{border-color:var(--acc)}
+  .field textarea{flex:1;background:none;border:0;outline:0;resize:none;color:#fff;font:inherit;font-size:20.5px;line-height:24px;height:24px;max-height:120px;padding:0}
+  .field textarea::placeholder{color:#8a8a99}
+  .field button{color:#dcdce6;width:34px;height:34px;display:flex;align-items:center;justify-content:center;flex:none}
+  .send{width:50px;height:62px;display:flex;align-items:center;justify-content:center;color:#5b5b6a;flex:none;transition:color .2s,transform .15s}
+  .send.on{color:var(--acc)}
+  .send.on:active{transform:scale(.88)}
+  .send.stop{color:#ff7b8a}
+
+  .nav{height:70px;flex:none;background:#0d0d14;display:flex;align-items:center;justify-content:space-around;padding:0 60px;color:#9a9aa6;border-top:1px solid #15151d;position:relative;z-index:40}
+  .nav button{width:70px;height:56px;display:flex;align-items:center;justify-content:center;border-radius:28px;color:inherit}
+  .nav button:active{background:#1b1b26}
+
+  /* overlays */
+  #scrim{position:absolute;inset:85px 0 0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+  #scrim.on{opacity:1;pointer-events:auto}
+  #sheet{position:absolute;left:0;right:0;margin:0 auto;max-width:576px;bottom:0;background:#15151f;border-radius:26px 26px 0 0;border-top:1px solid #2a2a3c;padding:14px 18px 22px;z-index:60;transform:translateY(110%);transition:transform .25s;max-height:700px;overflow:auto}
+  #sheet.on{transform:none}
+  #sheet .grab{width:44px;height:5px;border-radius:3px;background:#34344a;margin:0 auto 14px}
+  #sheet h3{font-size:19px;margin-bottom:10px}
+  .opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:13px 12px;border-radius:16px;font-size:18px}
+  .opt:active{background:#22223a}
+  .opt .oi{width:42px;height:42px;border-radius:12px;background:var(--accbg);color:var(--acc);display:flex;align-items:center;justify-content:center;flex:none}
+  .opt small{display:block;color:#9a9ab0;font-size:14px;margin-top:2px}
+  .opt .ck{margin-left:auto;color:var(--acc)}
+  #panel{position:absolute;left:0;right:0;margin:0 auto;max-width:576px;top:85px;bottom:0;background:#0b0b12;z-index:55;transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column}
+  #panel.on{transform:none}
+  #panel header{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #1b1b27;font-size:21px;font-weight:700}
+  #panel header span{flex:1}
+  #pbody{flex:1;overflow:auto;padding:16px 18px;min-height:0}
+  .row{display:flex;align-items:center;gap:12px;padding:14px;background:#141420;border:1.5px solid #272739;border-radius:16px;margin-bottom:10px;font-size:17px}
+  .row .g{flex:1;min-width:0}
+  .row small{display:block;color:#9a9ab0;font-size:14px;margin-top:2px;white-space:normal;line-height:1.35}
+  .tg{width:50px;height:28px;border-radius:14px;background:#2a2a3c;position:relative;flex:none;transition:background .2s}
+  .tg::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+  .tg.on{background:var(--acc)}.tg.on::after{transform:translateX(22px)}
+  .btn{background:var(--accbg);color:var(--acc);border-radius:14px;padding:10px 16px;font-size:16px;font-weight:500}
+  .btn:active{opacity:.7}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .log{background:#07070c;border:1px solid #1d1d2b;border-radius:14px;padding:12px;font:13.5px/1.5 ui-monospace,Menlo,monospace;color:#9ef0b4;white-space:pre-wrap;min-height:250px;max-height:560px;overflow:auto}
+  .term-in{display:flex;gap:8px;margin-top:10px;align-items:center;font:15px ui-monospace,Menlo,monospace;color:#9ef0b4}
+  .term-in input{flex:1;background:#07070c;border:1px solid #1d1d2b;border-radius:12px;padding:11px 12px;color:#fff;font:inherit;outline:0}
+  .sw{display:flex;gap:12px;margin:8px 0 16px}
+  .sw i{width:42px;height:42px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+  .sw i.on{border-color:#fff}
+  input[type=range]{width:100%;accent-color:var(--acc);margin:8px 0 18px}
+  .lbl{font-size:15px;color:#9a9ab0;margin-top:6px}
+  .empty{text-align:center;color:#8a8a9c;margin-top:80px;font-size:17px}
+
+  #pip{position:absolute;right:14px;bottom:10px;opacity:.94;width:230px;background:#1a1530;border:1.5px solid #3b3566;border-radius:18px;padding:10px 12px;font-size:14px;line-height:1.4;z-index:35;display:none;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  #pip.on{display:block}
+  #pip b{display:block;color:var(--acc);font-size:13px;margin-bottom:4px}
+  #toast{position:absolute;left:50%;bottom:160px;transform:translate(-50%,30px);background:#2b2550;color:#fff;border-radius:22px;padding:11px 20px;font-size:16px;opacity:0;pointer-events:none;transition:all .25s;z-index:90;max-width:480px;text-align:center}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+  #drop{position:absolute;inset:85px 0 0;background:rgba(40,30,90,.85);border:3px dashed var(--acc);z-index:95;display:none;align-items:center;justify-content:center;font-size:24px;font-weight:700}
+  #drop.on{display:flex}
+
+  /* --- ek stiller --- */
+  .cb{margin:8px 0;border:1px solid #272739;border-radius:12px;background:#0f0f18;overflow:hidden}
+  .cb pre{margin:0;border:0;border-radius:0;background:none}
+  .cbh{display:flex;gap:6px;align-items:center;padding:6px 8px;background:#15151f;font-size:13px;color:#9a9ab0;flex-wrap:wrap}
+  .cbh .l{flex:1;font-family:ui-monospace,Menlo,monospace;min-width:50px}
+  .cbh .pill{padding:4px 10px;font-size:13px}
+  .cbh .pill.run{background:#1d3a2b;color:#8ef0ae}
+  .out{margin:-4px 0 10px;border:1px solid #1d3a2b;border-radius:12px;background:#07110c;padding:8px 10px;font-size:14px}
+  .out .oh{color:#8ef0ae;font-size:13px;margin-bottom:4px}
+  .out.bad{border-color:#4a1f2b;background:#120709}.out.bad .oh{color:#ff9aa8}
+  .out pre{margin:0;border:0;background:none;padding:0;max-height:260px;color:#cfeedd;font-size:12.5px;white-space:pre-wrap;word-break:break-all}
+  .out .pill{margin-top:8px}
+  .errb{color:#ff9aa8;background:#2a1018;border:1px solid #4a1f2b;border-radius:12px;padding:10px 12px;font-size:15px}
+  .acts{margin-top:8px;display:flex;gap:8px}
+  .acts .pill{font-size:13px;padding:4px 10px;background:#1a1a2c;color:#9a9ab0}
+  .fld{margin-bottom:14px}
+  .fld label{display:block;font-size:14px;color:#9a9ab0;margin-bottom:6px}
+  .fld input,.fld select,.fld textarea{width:100%;background:#0f0f18;border:1.5px solid #2f2f42;border-radius:12px;color:#fff;font:inherit;font-size:16px;padding:11px 12px;outline:0}
+  .fld input:focus,.fld select:focus,.fld textarea:focus{border-color:var(--acc)}
+  .fld select{appearance:none}
+  .fld textarea{min-height:90px;resize:vertical}
+  .fld small{display:block;color:#777790;font-size:13px;margin-top:5px;line-height:1.4}
+  .fld .two{display:flex;gap:8px}
+  .btn.act{background:var(--acc);color:#14102a}
+  h4{font-size:16px;color:var(--acc);margin:18px 0 10px}
+  .st{display:inline-block;padding:2px 10px;border-radius:10px;font-size:13px;background:#2a2a3c;color:#9a9ab0}
+  .st.ok{background:#1d3a2b;color:#8ef0ae}.st.no{background:#3a1d24;color:#ff9aa8}
+  .steps2{font-size:15px;line-height:1.55;color:#cfcfe0;padding-left:20px;margin:8px 0 12px}
+  .steps2 li{margin-bottom:6px}
+  .steps2 code{background:#1c1c2e;padding:1px 6px;border-radius:6px;font:13px ui-monospace,monospace;color:#d9d4ff}
+  .msg-sub{color:#9a9ab0;font-size:14px;margin:4px 0 12px;line-height:1.45}
+  .tprompt{color:#7fdcff}
+
+  .fld .two input{flex:1;min-width:0}
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <div class="appbar">
+    <div class="title"><b>Darknes Lord</b><span><i id="onl"></i><em id="onltxt" style="font-style:normal">çevrimiçi</em></span></div>
+    <div class="icons">
+      <button class="ib" id="bPip" title="Mini pencere"><i data-i="pip" data-s="24"></i></button>
+      <button class="ib" id="bHist" title="Geçmiş"><i data-i="history" data-s="28"></i></button>
+      <button class="ib" id="bExt" title="Eklentiler"><i data-i="puzzle" data-s="28"></i></button>
+      <button class="ib" id="bAdb" title="ADB Merkezi"><i data-i="phone" data-s="28"></i><span class="dot off" id="adbDot"></span></button>
+      <button class="ib" id="bNew" title="Yeni sohbet"><i data-i="plus" data-s="28"></i></button>
+      <button class="ib" id="bAi" title="Öneriler"><i data-i="sparkle" data-s="28"></i></button>
+      <button class="ib" id="bSet" title="Ayarlar"><i data-i="gear" data-s="28"></i></button>
+      <button class="ib" id="bTerm" title="Terminal"><i data-i="term" data-s="28"></i></button>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="welcome">
+      <div class="brand">
+        <div class="logo"><i data-i="rocket" data-s="34"></i></div>
+        <div><b>Darknes Lord</b><span>YZ Stüdyosu · Kotlin · C · Web · ADB</span></div>
+      </div>
+      <h1>Bugün ne inşa edelim?</h1>
+      <p class="sub">Android uygulamalarını doğrudan telefonda derleyin, web sayfalarını canlı görün, APK'ları inceleyin ve görevleri tek komutla otomatikleştirin.</p>
+      <div class="grid">
+        <button class="card" data-p="Kotlin ile bir Android uygulaması oluştur: sayaç ve sıfırlama düğmesi olsun. Termux'ta derlemek için gereken dosyaları ve komutları ver."><div class="ic"><i data-i="android" data-s="26"></i></div><b>Android Uygulaması</b><span>Kotlin/Java projesi ve hazır APK</span></button>
+        <button class="card" data-p="Tek dosyalık HTML/CSS/JS ile şık bir portföy web sayfası oluştur."><div class="ic"><i data-i="globe" data-s="26"></i></div><b>Web Sayfası</b><span>HTML/CSS/JS, canlı önizleme</span></button>
+        <button class="card" data-p="Bir APK veya ELF dosyasını JADX, Apktool, readelf ve objdump ile Termux'ta nasıl analiz ederim? Adım adım komutları ver."><div class="ic"><i data-i="chip" data-s="26"></i></div><b>APK / ELF Analizi</b><span>JADX, Apktool, readelf ve objdump</span></button>
+        <button class="card" data-p="ADB ile telefonda Ayarlar uygulamasını açıp ekran görüntüsü alan bir otomasyon hazırla."><div class="ic"><i data-i="phone" data-s="26"></i></div><b>Telefon Ajanı</b><span>ADB Merkezi ile eylemleri otomatikleştir</span></button>
+      </div>
+    </div>
+    <div id="chat"></div>
+    <div id="pip"></div>
+  </div>
+
+  <div id="composer">
+    <div id="atts"></div>
+    <div class="chips">
+      <button class="chip" id="chModel"><i data-i="sparkle" data-s="18"></i><span id="modelTxt">model</span><i data-i="chev" data-s="18"></i></button>
+      <button class="chip" id="chMode"><i data-i="bolt" data-s="16"></i><span id="modeTxt">Derle</span><i data-i="chev" data-s="18"></i></button>
+    </div>
+    <div class="inputrow">
+      <button class="plus" id="bPlus"><i data-i="plus" data-s="28"></i></button>
+      <div class="field">
+        <textarea id="inp" rows="1" placeholder="Mesaj yazın, yapıştırın veya görsel bırakın…"></textarea>
+        <button id="bClip" title="Yapıştır"><i data-i="clip" data-s="26"></i></button>
+      </div>
+      <button class="send" id="bSend"><i data-i="send" data-s="34"></i></button>
+    </div>
+  </div>
+
+  <div id="scrim"></div>
+  <div id="sheet"></div>
+  <div id="panel"><header><span id="ptitle"></span><button class="ib" id="pclose"><i data-i="close" data-s="26"></i></button></header><div id="pbody"></div></div>
+  <div id="toast"></div>
+  <div id="drop">Görseli buraya bırakın</div>
+  <input type="file" id="fImg" accept="image/*" multiple hidden>
+  <input type="file" id="fAny" multiple hidden>
+  <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
+</div>
+
+<script>
+/* ===================== yardımcılar ===================== */
+const $ = s => document.querySelector(s);
+const ICON = {
+  pip:['s','<rect x="3" y="4" width="18" height="16" rx="2.5"/><rect x="11" y="11" width="7" height="5" rx="1" fill="currentColor"/>'],
+  history:['s','<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/><path d="M12 7.5V12l3 2"/>'],
+  puzzle:['f','<path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z"/>'],
+  phone:['s','<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10.5 19h3"/>'],
+  plus:['s','<path d="M12 4v16M4 12h16"/>'],
+  sparkle:['f','<path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/>'],
+  gear:['f','<path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>'],
+  term:['s','<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7.5 10l3 2.5-3 2.5M13 15h4"/>'],
+  android:['f','<path d="M6 18c0 .55.45 1 1 1h1v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h2v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h1c.55 0 1-.45 1-1V8H6v10zM3.5 8C2.67 8 2 8.67 2 9.5v7c0 .83.67 1.5 1.5 1.5S5 17.33 5 16.5v-7C5 8.67 4.33 8 3.5 8zm17 0c-.83 0-1.5.67-1.5 1.5v7c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-7c0-.83-.67-1.5-1.5-1.5zm-4.97-5.84l1.3-1.3c.2-.2.2-.51 0-.71-.2-.2-.51-.2-.71 0l-1.48 1.48A5.84 5.84 0 0 0 12 1c-.96 0-1.86.23-2.66.63L7.85.15c-.2-.2-.51-.2-.71 0-.2.2-.2.51 0 .71l1.31 1.31A5.97 5.97 0 0 0 6 7h12c0-1.99-.97-3.75-2.47-4.84zM10 5H9V4h1v1zm5 0h-1V4h1v1z"/>'],
+  globe:['s','<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19M4 7h16M4 17h16"/>'],
+  chip:['s','<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" fill="currentColor"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>'],
+  bolt:['f','<path d="M13 2L4 14h6l-1 8 9-12h-6z"/>'],
+  chev:['s','<path d="M6 9l6 6 6-6"/>'],
+  clip:['s','<rect x="5" y="4" width="14" height="17" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1" fill="#0f0f18"/><path d="M8 11h8M8 15h8"/>'],
+  send:['f','<path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>'],
+  stop:['f','<rect x="5" y="5" width="14" height="14" rx="3"/>'],
+  back:['f','<path d="M19 3L5 12l14 9z"/>'],
+  close:['s','<path d="M6 6l12 12M18 6L6 18"/>'],
+  image:['s','<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/>'],
+  file:['s','<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>'],
+  camera:['s','<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'],
+  check:['s','<path d="M5 12.5l4.5 4.5L19 7.5"/>'],
+  trash:['s','<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'],
+  rocket:['f','<path d="M12 2c3 1.8 4.5 5 4.5 8.5 0 1.6-.4 3.2-1 4.5h-7c-.6-1.3-1-2.9-1-4.5C7.5 7 9 3.8 12 2zm0 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/><path d="M7.5 12.5L4.5 15l1 4 3-2zM16.5 12.5l3 2.5-1 4-3-2zM10 17.5h4L12 22z"/>']
+};
+function ic(n,s=24){const [k,d]=ICON[n];return k==='s'
+  ?`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`
+  :`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor">${d}</svg>`}
+function hydrate(root=document){root.querySelectorAll('i[data-i]').forEach(e=>{e.outerHTML=ic(e.dataset.i,+e.dataset.s||24)})}
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+const q = s => "'"+String(s).replace(/'/g,"'\\''")+"'";
+let toastT; function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)}
+const store = {get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+function md(t){
+  return t.split('```').map((p,i)=>{
+    if(i%2){const nl=p.indexOf('\n');const lang=nl>=0?p.slice(0,nl).trim():p.trim();let code=nl>=0?p.slice(nl+1):'';code=code.replace(/\n$/,'');
+      return `<div class="cb" data-lang="${esc(lang)}"><pre><code>${esc(code)}</code></pre></div>`}
+    return esc(p).replace(/^#{1,4} (.+)$/gm,'<b>$1</b>').replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/^[-*] /gm,'• ').replace(/\n/g,'<br>');
+  }).join('');
+}
+
+/* ===================== ölçek / tam ekran ===================== */
+const st=$('#stage');
+function fit(){const vw=innerWidth,vh=(window.visualViewport?visualViewport.height:innerHeight);
+  const s=vw<=700?vw/576:Math.min(1.15,Math.max(.85,vh/1156));
+  st.style.width=(vw/s)+'px';st.style.height=(vh/s)+'px';
+  /* 'zoom' gerçek yerleşim genişliğini cihaza eşitler (yazı büyütme/otomatik boyutlama olmaz) */
+  if(window.CSS&&CSS.supports&&CSS.supports('zoom','1')){st.style.zoom=s;st.style.transform='none'}
+  else{st.style.zoom='';st.style.transform='scale('+s+')'}}
+['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
+document.addEventListener('dblclick',e=>e.preventDefault());
+addEventListener('resize',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);fit();
+addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+function netState(){const on=navigator.onLine;$('#onl').classList.toggle('off',!on);$('#onltxt').textContent=on?'çevrimiçi':'çevrimdışı'}
+addEventListener('online',netState);addEventListener('offline',netState);netState();
+
+/* ===================== Android köprüsü ===================== */
+const NATIVE = typeof Android !== 'undefined';
+const tok = () => window.__T || '';
+let uid=0; const nid=p=>p+(++uid)+'_'+Date.now().toString(36);
+const netH={}, termH={};
+let INFO={termux:false,perm:false};
+window.__net=(id,type,data)=>{const h=netH[id];if(h)h(type,data)};
+window.__term=(id,json)=>{const h=termH[id];if(!h)return;delete termH[id];
+  try{h(JSON.parse(json))}catch(e){h({stdout:'',stderr:'',exitCode:-1,err:1,errmsg:String(e)})}};
+window.onTermuxPerm=ok=>{toast(ok?'Termux izni verildi':'Termux izni reddedildi');refreshInfo()};
+function refreshInfo(){if(NATIVE){try{INFO=JSON.parse(Android.info(tok()))}catch(e){}}return INFO}
+window.__ready=()=>{refreshInfo();if(!CFG.key&&!/^http:\/\//i.test(CFG.base))setTimeout(()=>toast('Başlamak için Ayarlar > API anahtarı'),600)};
+
+function demoRun(cmd){return {stdout:'(Önizleme modu) Komutlar yalnızca Android uygulamasında Termux ile çalışır.\n$ '+cmd,stderr:'',exitCode:0,err:-1,errmsg:''}}
+function runCmd(cmd,ms=180000){
+  return new Promise(res=>{
+    if(!NATIVE){setTimeout(()=>res(demoRun(cmd)),300);return}
+    const id=nid('t');termH[id]=res;
+    try{ Android.termuxRun(tok(),id,cmd) }
+    catch(e){delete termH[id];res({stdout:'',stderr:'',exitCode:-1,err:1,errmsg:String(e)});return}
+    setTimeout(()=>{if(termH[id]){delete termH[id];res({stdout:'',stderr:'',exitCode:-1,err:1,errmsg:'Zaman aşımı'})}},ms);
+  })}
+function fmtRes(r){let t=(r.stdout||'');if(r.stderr)t+=(t&&!t.endsWith('\n')?'\n':'')+r.stderr;if(r.errmsg&&r.err!==-1)t+=(t?'\n':'')+r.errmsg;return t.replace(/\s+$/,'')}
+function copyText(t){if(NATIVE){Android.copy(tok(),t);toast('Kopyalandı')}else{try{navigator.clipboard.writeText(t);toast('Kopyalandı')}catch(e){toast('Kopyalanamadı')}}}
+function saveText(name,content){
+  if(NATIVE){const p=Android.saveFile(tok(),name,content);toast(p?'Kaydedildi: '+p:'Kaydedilemedi')}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content]));a.download=name;a.click()}}
+const FN={html:'index.html',svg:'resim.svg',kotlin:'Main.kt',kt:'Main.kt',java:'Main.java',python:'script.py',py:'script.py',c:'main.c',cpp:'main.cpp',js:'script.js',javascript:'script.js',json:'veri.json',xml:'dosya.xml',gradle:'build.gradle',sh:'script.sh',bash:'script.sh',termux:'script.sh'};
+const fileNameFor=l=>FN[l]||'dosya.txt';
+
+/* ===================== ağ (akışlı) ===================== */
+function netStream({method='POST',url,headers={},body='',onData}){
+  let cancelled=false,id=null,ac=null;
+  const promise=new Promise((resolve,reject)=>{
+    if(NATIVE){
+      id=nid('n');let status=0;
+      netH[id]=(type,data)=>{
+        if(type==='start')status=+data;
+        else if(type==='data')onData&&onData(data,status);
+        else if(type==='end'){delete netH[id];resolve({status})}
+        else if(type==='error'){delete netH[id];cancelled?resolve({status,cancelled:true}):reject(new Error(data))}};
+      Android.http(tok(),id,method,url,JSON.stringify(headers),body);
+    }else{
+      ac=new AbortController();
+      fetch(url,{method,headers,body:method==='GET'?undefined:body,signal:ac.signal}).then(async r=>{
+        const rd=r.body.getReader(),dec=new TextDecoder();
+        for(;;){const {done,value}=await rd.read();if(done)break;onData&&onData(dec.decode(value,{stream:true}),r.status)}
+        resolve({status:r.status})
+      }).catch(e=>cancelled?resolve({cancelled:true}):reject(e))
+    }});
+  return {promise,cancel(){cancelled=true;if(NATIVE&&id)Android.httpCancel(tok(),id);else if(ac)ac.abort()}}}
+
+/* ===================== ayarlar / sağlayıcılar ===================== */
+const PRESETS={
+  openai:{name:'OpenAI',type:'openai',base:'https://api.openai.com/v1',model:'gpt-4o-mini'},
+  anthropic:{name:'Anthropic',type:'anthropic',base:'https://api.anthropic.com/v1',model:'claude-sonnet-4-5'},
+  openrouter:{name:'OpenRouter',type:'openai',base:'https://openrouter.ai/api/v1',model:'openai/gpt-4o-mini'},
+  groq:{name:'Groq',type:'openai',base:'https://api.groq.com/openai/v1',model:'llama-3.3-70b-versatile'},
+  gemini:{name:'Gemini',type:'openai',base:'https://generativelanguage.googleapis.com/v1beta/openai',model:'gemini-2.0-flash'},
+  ollama:{name:'Ollama (yerel)',type:'openai',base:'http://127.0.0.1:11434/v1',model:'llama3.2'},
+  custom:{name:'Özel',type:'openai',base:'',model:''}};
+const DEF={preset:'openai',type:'openai',base:'https://api.openai.com/v1',key:'',model:'gpt-4o-mini',system:'',shell:'termux',agent:false,models:[]};
+let CFG=Object.assign({},DEF,store.get('oo_cfg',{}));
+const saveCfg=()=>store.set('oo_cfg',CFG);
+const MODES=[['build','Derle','Proje ve komut üretir'],['plan','Planla','Yalnızca plan, komut yok'],['chat','Sohbet','Serbest sohbet'],['debug','Hata Ayıkla','Log ve hata analizi']];
+const S={mode:'build',msgs:[],id:null,atts:[],busy:false,cancel:null,chats:store.get('oo_chats',[]),depth:0};
+const modeLabel=()=>(MODES.find(m=>m[0]===S.mode)||MODES[0])[1];
+function updChips(){$('#modelTxt').textContent=CFG.model||'model seç';$('#modeTxt').textContent=modeLabel()}
+function setModel(v){CFG.model=v;saveCfg();updChips();toast('Model: '+v)}
+function needsKeyOk(){if(!CFG.key&&!/^http:\/\//i.test(CFG.base)){toast('Önce API anahtarını girin');openSettings();return false}return true}
+function authHeaders(){
+  if(CFG.type==='anthropic')return {'x-api-key':CFG.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};
+  return CFG.key?{'Authorization':'Bearer '+CFG.key}:{}}
+function apiErr(raw,status){let m='';try{const j=JSON.parse(raw);m=(j.error&&(j.error.message||(typeof j.error==='string'?j.error:'')))||j.message||''}catch(e){}
+  return 'API hatası '+status+': '+(m||String(raw).slice(0,250)||'bilinmeyen hata')}
+
+function sysPrompt(){
+  let s='Sen Darknes Lord adlı, Android telefonda çalışan bir Yapay Zekâ Stüdyosu asistanısın. Kullanıcı başka bir dil istemedikçe her zaman Türkçe yanıt ver. '+
+  'Kullanıcı Termux (Android) ortamındadır: komutlar bash ile çalışır, paket yöneticisi "pkg"dir, ev dizini ~ (/data/data/com.termux/files/home). '+
+  'Çalıştırılabilir kabuk komutlarını "termux" diline sahip kod bloğunda ver (kullanıcı "Çalıştır" düğmesiyle çalıştırır). '+
+  'Web sayfalarını tek dosyalık, kendi kendine yeten bir "html" kod bloğunda ver; uygulama bunu canlı önizler. Kısa, net ve doğru ol.';
+  const m={build:' Mod: DERLE — çalışan proje dosyaları ve derleme komutları üret.',plan:' Mod: PLANLA — kod yazma ve komut verme; yalnızca adım adım plan sun.',chat:' Mod: SOHBET — serbestçe sohbet et.',debug:' Mod: HATA AYIKLA — verilen hata/log çıktısını analiz et, kök nedeni ve düzeltmeyi açıkla.'};
+  s+=m[S.mode]||'';
+  if(CFG.system)s+='\n\nKullanıcının ek talimatı: '+CFG.system;
+  return s}
+
+function sseParser(onJson){let buf='';return chunk=>{buf+=chunk;let i;
+  while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).replace(/\r$/,'');buf=buf.slice(i+1);
+    if(line.startsWith('data:')){const d=line.slice(5).trim();if(d&&d!=='[DONE]'){let j=null;try{j=JSON.parse(d)}catch(e){}if(j)onJson(j)}}}}}
+
+function streamChat(history,system,onDelta){
+  const base=CFG.base.replace(/\/+$/,'');let url,body,headers;
+  if(CFG.type==='anthropic'){
+    url=base+'/messages';headers=Object.assign({'content-type':'application/json'},authHeaders());
+    body=JSON.stringify({model:CFG.model,max_tokens:8192,system,messages:history,stream:true});
+  }else{
+    url=base+'/chat/completions';headers=Object.assign({'content-type':'application/json'},authHeaders());
+    body=JSON.stringify({model:CFG.model,messages:[{role:'system',content:system}].concat(history),stream:true});
+  }
+  let full='',raw='',all='',apiError='';
+  const parse=sseParser(j=>{
+    let d='';
+    if(CFG.type==='anthropic'){
+      if(j.type==='content_block_delta'&&j.delta&&j.delta.type==='text_delta')d=j.delta.text||'';
+      else if(j.type==='error')apiError=(j.error&&j.error.message)||'akış hatası';
+    }else{
+      if(j.error)apiError=j.error.message||'akış hatası';
+      else d=(j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content)||'';
+    }
+    if(d){full+=d;onDelta(full)}});
+  const h=netStream({url,headers,body,onData:(c,s)=>{if(s>=400)raw+=c;else{all+=c;parse(c)}}});
+  const promise=h.promise.then(r=>{
+    if(r.status>=400)throw new Error(apiErr(raw,r.status));
+    if(apiError)throw new Error('API hatası: '+apiError);
+    if(!full&&!r.cancelled){ // akış olmayan (düz JSON) yanıt
+      try{const j=JSON.parse(all);full=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||(j.content&&j.content[0]&&j.content[0].text)||'';if(full)onDelta(full)}catch(e){}
+    }
+    return full});
+  return {promise,cancel:h.cancel}}
+
+/* ===================== arayüz durumu ===================== */
+function showChat(on){$('#welcome').classList.toggle('hide',on);$('#chat').classList.toggle('show',on)}
+function closeAll(){closeSheet();closePanel()}
+function openSheet(html){$('#sheet').innerHTML='<div class="grab"></div>'+html;hydrate($('#sheet'));$('#sheet').classList.add('on');$('#scrim').classList.add('on')}
+function closeSheet(){$('#sheet').classList.remove('on');if(!$('#panel').classList.contains('on'))$('#scrim').classList.remove('on');$('#bPlus').classList.remove('open')}
+function openPanel(title,html){closeSheet();$('#ptitle').textContent=title;$('#pbody').innerHTML=html;hydrate($('#pbody'));$('#panel').classList.add('on');$('#scrim').classList.add('on')}
+function closePanel(){$('#panel').classList.remove('on');$('#scrim').classList.remove('on')}
+$('#scrim').onclick=closeAll;$('#pclose').onclick=closePanel;
+window.__back=()=>{
+  if($('#sheet').classList.contains('on')||$('#panel').classList.contains('on')){closeAll();return true}
+  if(S.msgs.length&&!S.busy){newChat();return true}
+  return false};
+function newChat(){if(S.busy&&S.cancel)S.cancel();S.msgs=[];S.id=null;$('#chat').innerHTML='';showChat(false);closeAll();S.atts=[];renderAtts();inp.value='';autosize();updSend();updPip()}
+$('#bNew').onclick=newChat;
+
+/* ===================== model / mod / ekler menüleri ===================== */
+function openModelSheet(){
+  const list=(CFG.models&&CFG.models.length?CFG.models:[CFG.model].filter(Boolean)).slice(0,60);
+  openSheet('<h3>Model</h3>'+list.map(m=>`<button class="opt" data-m="${esc(m)}"><span class="oi">${ic('sparkle',20)}</span><span>${esc(m)}</span>${CFG.model===m?'<span class="ck">'+ic('check',24)+'</span>':''}</button>`).join('')+
+  `<div class="fld" style="margin-top:12px"><label>Özel model adı</label><input id="mcustom" placeholder="örn. gpt-4o" autocapitalize="off" value=""></div>
+   <div class="btns"><button class="btn" data-act="setmodel">Kullan</button><button class="btn" data-act="fetchmodels">Modelleri getir</button></div>`)}
+$('#chModel').onclick=openModelSheet;
+$('#chMode').onclick=()=>openSheet('<h3>Mod</h3>'+MODES.map(m=>`<button class="opt" data-mo="${m[0]}"><span class="oi">${ic('bolt',20)}</span><span>${m[1]}<small>${m[2]}</small></span>${S.mode===m[0]?'<span class="ck">'+ic('check',24)+'</span>':''}</button>`).join(''));
+$('#sheet').onclick=e=>{
+  const b=e.target.closest('[data-act],[data-m],[data-mo],[data-sg]');if(!b)return;const d=b.dataset;
+  if(d.m){setModel(d.m);closeSheet()}
+  else if(d.mo){S.mode=d.mo;updChips();closeSheet();toast('Mod: '+modeLabel())}
+  else if(d.act==='setmodel'){const v=$('#mcustom').value.trim();if(v){setModel(v);closeSheet()}}
+  else if(d.act==='fetchmodels')fetchModels();
+  else if(d.act==='img'){closeSheet();$('#fImg').click()}
+  else if(d.act==='any'){closeSheet();$('#fAny').click()}
+  else if(d.act==='cam'){closeSheet();$('#fCam').click()}
+  else if(d.act==='paste'){closeSheet();pasteClip()}
+  else if(d.sg){closeSheet();inp.value=d.sg;autosize();updSend();inp.focus()}};
+async function fetchModels(){
+  if(!needsKeyOk())return;toast('Modeller getiriliyor…');
+  const base=CFG.base.replace(/\/+$/,'');const url=CFG.type==='anthropic'?base+'/models?limit=100':base+'/models';
+  let raw='',stt=0;const h=netStream({method:'GET',url,headers:authHeaders(),onData:(c,s)=>{stt=s;raw+=c}});
+  try{await h.promise;if(stt>=400)throw new Error(apiErr(raw,stt));
+    const j=JSON.parse(raw);const ids=(j.data||j.models||[]).map(x=>x.id||x.name).filter(Boolean).map(x=>String(x).replace(/^models\//,''));
+    CFG.models=ids.slice(0,80);saveCfg();toast(ids.length+' model bulundu');openModelSheet()}
+  catch(e){toast('Hata: '+String(e.message).slice(0,140))}}
+
+$('#bPlus').onclick=()=>{if($('#sheet').classList.contains('on')){closeSheet();return}
+  $('#bPlus').classList.add('open');
+  openSheet(`<h3>Ekle</h3>
+  <button class="opt" data-act="img"><span class="oi">${ic('image',22)}</span><span>Görsel<small>Galeriden</small></span></button>
+  <button class="opt" data-act="cam"><span class="oi">${ic('camera',22)}</span><span>Kamera<small>Şimdi fotoğraf çek</small></span></button>
+  <button class="opt" data-act="any"><span class="oi">${ic('file',22)}</span><span>Dosya<small>Kod, metin, log (APK/ELF yalnızca ad olarak)</small></span></button>
+  <button class="opt" data-act="paste"><span class="oi">${ic('clip',22)}</span><span>Panodan yapıştır</span></button>`)};
+
+/* ===================== ekler ===================== */
+function addFiles(list){[...list].forEach(f=>{S.atts.push({name:f.name||'görsel.png',file:f,img:f.type.startsWith('image/')?URL.createObjectURL(f):null})});renderAtts();updSend()}
+['fImg','fAny','fCam'].forEach(id=>$('#'+id).onchange=e=>{addFiles(e.target.files);e.target.value=''});
+function renderAtts(){const a=$('#atts');a.classList.toggle('show',S.atts.length>0);
+  a.innerHTML=S.atts.map((x,i)=>`<div class="att">${x.img?`<img src="${x.img}">`:`<span class="fi">${ic('file',18)}</span>`}<span>${esc(x.name)}</span><button data-r="${i}" style="color:#9a9ab0">${ic('close',18)}</button></div>`).join('')}
+$('#atts').onclick=e=>{const b=e.target.closest('[data-r]');if(b){S.atts.splice(+b.dataset.r,1);renderAtts();updSend()}};
+async function pasteClip(){
+  try{let t='';if(NATIVE)t=Android.clipboard(tok());else t=await navigator.clipboard.readText();
+    if(t){inp.value+=t;autosize();updSend();inp.focus()}else toast('Pano boş')}
+  catch(e){toast('İzin yok — uzun basıp yapıştırın')}}
+$('#bClip').onclick=pasteClip;
+['dragenter','dragover'].forEach(ev=>addEventListener(ev,e=>{e.preventDefault();$('#drop').classList.add('on')}));
+['dragleave','drop'].forEach(ev=>addEventListener(ev,e=>{e.preventDefault();if(ev==='drop'||e.target===document.documentElement)$('#drop').classList.remove('on')}));
+addEventListener('drop',e=>{if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length)addFiles(e.dataTransfer.files)});
+$('#drop').onclick=()=>$('#drop').classList.remove('on');
+const toB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
+async function prepAtts(list){
+  const imgs=[],notes=[];
+  for(const a of list){const f=a.file;if(!f)continue;
+    if(f.type.startsWith('image/')){ if(f.size<5e6)imgs.push({mime:f.type,data:await toB64(f)});else notes.push(`(Görsel çok büyük, gönderilmedi: ${f.name})`) }
+    else if(f.size<200000&&(/^text|json|xml|javascript|x-sh|html/.test(f.type)||/\.(txt|md|kt|java|py|c|h|cpp|sh|json|xml|gradle|html|css|js|yml|yaml|log|smali|properties)$/i.test(f.name)))
+      notes.push('Dosya: '+f.name+'\n```\n'+await f.text()+'\n```');
+    else notes.push(`(Dosya eklendi: ${f.name}, ${f.size} bayt — ikili/büyük, içeriği gönderilmedi. Termux ile analiz için komut isteyin.)`)}
+  return {imgs,notes}}
+function apiMsg(m){
+  const role=m.role==='user'?'user':'assistant';const text=m.apiText||m.text||'';
+  if(role==='assistant'||!m.imgs||!m.imgs.length)return {role,content:text};
+  if(CFG.type==='anthropic')return {role,content:m.imgs.map(i=>({type:'image',source:{type:'base64',media_type:i.mime,data:i.data}})).concat([{type:'text',text:text||'Bu görseli incele.'}])};
+  return {role,content:[{type:'text',text:text||'Bu görseli incele.'}].concat(m.imgs.map(i=>({type:'image_url',image_url:{url:`data:${i.mime};base64,${i.data}`}})))}}
+
+/* ===================== giriş alanı ===================== */
+const inp=$('#inp');
+function autosize(){inp.style.height='24px';inp.style.height=Math.min(inp.scrollHeight,120)+'px'}
+function updSend(){const on=inp.value.trim()||S.atts.length;const b=$('#bSend');
+  b.classList.toggle('on',!!on&&!S.busy);b.classList.toggle('stop',S.busy);b.innerHTML=ic(S.busy?'stop':'send',S.busy?30:34)}
+inp.addEventListener('input',()=>{autosize();updSend()});
+const coarse=matchMedia('(pointer:coarse)').matches;
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!coarse){e.preventDefault();send()}});
+inp.addEventListener('paste',e=>{const f=[...((e.clipboardData&&e.clipboardData.files)||[])];if(f.length){e.preventDefault();addFiles(f);toast('Görsel yapıştırıldı')}});
+$('#bSend').onclick=()=>{if(S.busy){if(S.cancel)S.cancel();return}send()};
+document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{inp.value=c.dataset.p;send()});
+
+/* ===================== mesaj çizimi ===================== */
+function scrollEnd(){const c=$('#chat');c.scrollTop=c.scrollHeight}
+function userEl(m){const d=document.createElement('div');d.className='m u';
+  d.innerHTML=(m.atts||[]).map(a=>a.img?`<img src="${a.img}">`:`<div class="fl">📎 ${esc(a.name)}</div>`).join('')+md(m.text||'');return d}
+function botEl(){const d=document.createElement('div');d.className='m a';d.innerHTML=`<div class="av">${ic('rocket',20)}</div><div class="bd"></div>`;return d}
+function previewEl(html){
+  const w=document.createElement('div');w.className='prev';
+  w.innerHTML=`<div class="bar"><b>Canlı önizleme</b><button class="pill" data-v="s">Büyüt</button><button class="pill" data-v="x">Kapat</button></div><iframe sandbox="allow-scripts"></iframe>`;
+  const f=w.querySelector('iframe');f.srcdoc=html;
+  w.onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;
+    if(b.dataset.v==='x')w.remove();
+    else{const big=f.style.height==='620px';f.style.height=big?'330px':'620px';b.textContent=big?'Büyüt':'Küçült'}};
+  return w}
+function togglePrev(cb,code){const n=cb.nextElementSibling;if(n&&n.classList.contains('prev')){n.remove();return}cb.after(previewEl(code))}
+async function runBlock(cb,code,btn){
+  let out=cb.nextElementSibling;if(!out||!out.classList.contains('out')){out=document.createElement('div');out.className='out';cb.after(out)}
+  out.classList.remove('bad');out.innerHTML='<div class="oh">Çalışıyor…</div>';btn.disabled=true;
+  const r=await runCmd(code,900000);btn.disabled=false;
+  const text=fmtRes(r);const bad=(r.exitCode!==0&&r.exitCode!==undefined)||r.err>0;
+  out.classList.toggle('bad',bad);
+  out.innerHTML=`<div class="oh">${bad?'Hata':'Tamamlandı'} · çıkış kodu ${r.exitCode}</div><pre>${esc(text.slice(-6000)||'(çıktı yok)')}</pre><button class="pill">Çıktıyı yapay zekâya gönder</button>`;
+  out.querySelector('.pill').onclick=()=>{inp.value='Komut çıktısı (çıkış kodu '+r.exitCode+'):\n```\n'+text.slice(-3500)+'\n```';autosize();send()};
+  scrollEnd();return {text,r}}
+function decorate(bd,auto){
+  bd.querySelectorAll('.cb:not([data-d])').forEach(cb=>{
+    cb.dataset.d='1';const lang=(cb.dataset.lang||'').toLowerCase();const code=cb.querySelector('code').textContent;
+    const h=document.createElement('div');h.className='cbh';h.innerHTML=`<span class="l">${esc(lang||'kod')}</span>`;
+    const add=(t,cls,fn)=>{const b=document.createElement('button');b.className='pill '+(cls||'');b.textContent=t;b.onclick=()=>fn(b);h.appendChild(b)};
+    if(/^(termux|bash|sh|shell|zsh|console)$/.test(lang))add('▶ Çalıştır','run',b=>runBlock(cb,code,b));
+    if(NATIVE&&/^(termux|bash|sh|shell|zsh|console)$/.test(lang))add('Terminalde','',()=>Android.termuxRunInTerminal(tok(),code));
+    if(lang==='html'||lang==='svg')add('Önizle','',()=>togglePrev(cb,code));
+    add('Kopyala','',()=>copyText(code));
+    add('Kaydet','',()=>saveText(fileNameFor(lang),code));
+    cb.insertBefore(h,cb.firstChild);
+    if(auto&&lang==='html'&&!bd.querySelector('.prev'))togglePrev(cb,code)})}
+function renderMsg(m){
+  const c=$('#chat');
+  if(m.role==='user'){c.appendChild(userEl(m));return}
+  const el=botEl();c.appendChild(el);const bd=el.querySelector('.bd');bd.innerHTML=md(m.text);decorate(bd,false);addActs(bd,m.text)}
+function addActs(bd,text){const a=document.createElement('div');a.className='acts';a.innerHTML='<button class="pill">Kopyala</button>';a.firstChild.onclick=()=>copyText(text);bd.appendChild(a)}
+
+/* ===================== gönder / akış / ajan ===================== */
+async function send(auto){
+  const text=inp.value.trim();if((!text&&!S.atts.length)||S.busy)return;
+  if(!needsKeyOk())return;
+  closeAll();showChat(true);
+  const atts=S.atts.slice();
+  const um={role:'user',text,atts:atts.map(a=>({name:a.name,img:a.img}))};
+  inp.value='';S.atts=[];renderAtts();autosize();
+  try{const p=await prepAtts(atts);um.imgs=p.imgs;if(p.notes.length)um.apiText=(text?text+'\n\n':'')+p.notes.join('\n\n')}catch(e){}
+  S.msgs.push(um);renderMsg(um);
+  if(!auto)S.depth=0;
+  S.busy=true;updSend();scrollEnd();
+  const el=botEl();$('#chat').appendChild(el);const bd=el.querySelector('.bd');
+  bd.innerHTML='<div class="typing"><i></i><i></i><i></i></div>';scrollEnd();
+  let last='',pending=false,done=false;
+  const history=S.msgs.slice(-24).map(apiMsg);
+  const h=streamChat(history,sysPrompt(),t=>{last=t;if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;if(done)return;bd.innerHTML=md(last);scrollEnd()})}});
+  S.cancel=()=>{h.cancel()};
+  let full='',failed=null;
+  try{full=await h.promise}catch(e){failed=e}
+  done=true;S.busy=false;S.cancel=null;updSend();
+  if(failed&&!last){
+    bd.innerHTML=`<div class="errb">${esc(failed.message||String(failed))}</div><div class="acts"><button class="pill" id="goSet">Ayarları aç</button></div>`;
+    bd.querySelector('#goSet').onclick=openSettings;scrollEnd();return}
+  full=full||last;
+  if(failed)full+='\n\n⚠ '+(failed.message||'bağlantı kesildi');
+  if(!full){bd.innerHTML='<div class="errb">Boş yanıt döndü. Model adını ve API türünü kontrol edin.</div>';return}
+  bd.innerHTML=md(full);decorate(bd,true);addActs(bd,full);
+  S.msgs.push({role:'bot',text:full});saveChat();updPip();scrollEnd();
+  // Ajan modu: "termux" bloklarını otomatik çalıştır
+  if(CFG.agent&&!failed&&S.depth<4){
+    const blocks=[...bd.querySelectorAll('.cb')].filter(cb=>cb.dataset.lang==='termux');
+    if(blocks.length){S.depth++;let report='';
+      for(const cb of blocks){const code=cb.querySelector('code').textContent;const btn=cb.querySelector('.pill.run');
+        const {text:o,r}=await runBlock(cb,code,btn||document.createElement('button'));
+        report+='$ '+code.split('\n')[0].slice(0,80)+'\n(çıkış kodu '+r.exitCode+')\n'+o.slice(-1800)+'\n\n'}
+      inp.value='Komut çıktıları:\n```\n'+report.trim()+'\n```\nDevam et; iş bittiyse kısa bir özet ver.';send(true)}}}
+function saveChat(){
+  if(!S.id)S.id=Date.now();
+  const slim=S.msgs.map(m=>({role:m.role,text:m.text,atts:(m.atts||[]).map(a=>({name:a.name}))}));
+  const first=S.msgs.find(m=>m.role==='user');
+  const i=S.chats.findIndex(c=>c.id===S.id);const row={id:S.id,title:(first&&first.text||'Sohbet').slice(0,50),msgs:slim,ts:Date.now()};
+  if(i>=0)S.chats[i]=row;else S.chats.unshift(row);
+  S.chats=S.chats.slice(0,30);store.set('oo_chats',S.chats)}
+
+/* ===================== mini pencere ===================== */
+let pipOn=true;
+function updPip(){const p=$('#pip');const last=[...S.msgs].reverse().find(m=>m.role==='bot');
+  p.innerHTML='<b>Mini pencere · son yanıt</b>'+(last?esc(last.text.replace(/```[\s\S]*?```/g,'[kod]').slice(0,140))+'…':'');
+  p.classList.toggle('on',pipOn&&!!last)}
+$('#bPip').onclick=()=>{pipOn=!pipOn;$('#bPip').classList.toggle('act',pipOn);updPip();toast(pipOn?'Mini pencere açık':'Mini pencere kapalı')};
+$('#bPip').classList.add('act');
+$('#pip').onclick=()=>{pipOn=false;$('#bPip').classList.remove('act');updPip()};
+
+/* ===================== paneller ===================== */
+$('#bHist').onclick=()=>{
+  const h=S.chats.length?S.chats.map(c=>`<div class="row" data-c="${c.id}" style="cursor:pointer"><div class="g">${esc(c.title)}<small>${new Date(c.ts).toLocaleString('tr-TR')} · ${c.msgs.length} mesaj</small></div><button data-d="${c.id}" style="color:#ff7b8a">${ic('trash',22)}</button></div>`).join('')
+    :'<div class="empty">Henüz kayıtlı sohbet yok.</div>';
+  openPanel('Geçmiş',h)};
+$('#pbody').onclick=e=>{
+  const d=e.target.closest('[data-d]');
+  if(d){S.chats=S.chats.filter(c=>c.id!=d.dataset.d);store.set('oo_chats',S.chats);$('#bHist').click();return}
+  const c=e.target.closest('[data-c]');
+  if(c){const ch=S.chats.find(x=>x.id==c.dataset.c);if(!ch)return;
+    S.id=ch.id;S.msgs=ch.msgs;$('#chat').innerHTML='';showChat(true);closePanel();S.msgs.forEach(renderMsg);setTimeout(scrollEnd,50);updPip()}};
+
+$('#bAi').onclick=()=>openSheet('<h3>Prompt önerileri</h3>'+[
+  'Hesap makinesi yapan, canlı önizlemeli bir HTML sayfası oluştur',
+  'Kotlin ile yapılacaklar listesi uygulaması için proje iskeleti ver',
+  'readelf -h çıktısını nasıl yorumlarım?',
+  'Termux\'ta depolama izni verip ~/storage klasörünü listele',
+  'ADB ile Ayarlar\'ı açıp ekran görüntüsü alan bir betik yaz'].map(s=>`<button class="opt" data-sg="${esc(s)}"><span class="oi">${ic('sparkle',20)}</span><span>${esc(s)}</span></button>`).join(''));
+
+/* ---- Ayarlar ---- */
+function openSettings(){
+  const th=store.get('oo_theme',null);
+  const C=[['#a99bff','#2a2147'],['#6ea8ff','#17284a'],['#5fe3a1','#143a2c'],['#ff8fb8','#4a1f35'],['#ffb454','#43301a']];
+  openPanel('Ayarlar',`
+  <h4>Yapay zekâ API'si</h4>
+  <div class="btns" id="presets">${Object.keys(PRESETS).map(k=>`<button class="btn ${CFG.preset===k?'act':''}" data-pr="${k}">${PRESETS[k].name}</button>`).join('')}</div>
+  <div class="fld"><label>API türü</label><select id="cType"><option value="openai">OpenAI uyumlu (/chat/completions)</option><option value="anthropic">Anthropic (/messages)</option></select></div>
+  <div class="fld"><label>Temel URL</label><input id="cBase" autocapitalize="off" spellcheck="false"></div>
+  <div class="fld"><label>API anahtarı</label><div class="two"><input id="cKey" type="password" autocapitalize="off" spellcheck="false"><button class="btn" id="kShow">Göster</button></div><small>Anahtar yalnızca bu cihazda saklanır. Yerel (http://) sunucular için boş bırakılabilir.</small></div>
+  <div class="fld"><label>Model</label><div class="two"><input id="cModel" autocapitalize="off" spellcheck="false"><button class="btn" id="mFetch">Getir</button></div></div>
+  <div class="fld"><label>Ek sistem istemi (isteğe bağlı)</label><textarea id="cSys" placeholder="Örn. Kodları her zaman Kotlin ile yaz."></textarea></div>
+  <div class="btns"><button class="btn" id="apiTest">Bağlantıyı test et</button></div>
+  <h4>Komut çalıştırma</h4>
+  <div class="row"><div class="g">Ajan modu<small>"termux" bloklarını otomatik çalıştırır ve çıktıyı yapay zekâya geri gönderir (en çok 4 tur). Dikkatli kullanın.</small></div><button class="tg ${CFG.agent?'on':''}" id="tgAgent"></button></div>
+  <div class="btns"><button class="btn" id="goTermux">Termux kurulumu</button></div>
+  <h4>Görünüm</h4>
+  <div class="sw">${C.map(c=>`<i data-col="${c[0]}" data-bg="${c[1]}" style="background:${c[0]}" class="${(th?th[0]:C[0][0])===c[0]?'on':''}"></i>`).join('')}</div>
+  <div class="lbl">Sohbet yazı boyutu</div><input type="range" id="fs" min="0.85" max="1.3" step="0.05" value="${(getComputedStyle(document.documentElement).getPropertyValue('--fs')||'1').trim()}">
+  <h4>Veri</h4>
+  <div class="btns"><button class="btn" id="clearAll">Geçmişi temizle</button></div>`);
+  const $$=id=>$('#pbody '+id);
+  $$('#cType').value=CFG.type;$$('#cBase').value=CFG.base;$$('#cKey').value=CFG.key;$$('#cModel').value=CFG.model;$$('#cSys').value=CFG.system;
+  const bind=(id,k)=>$$(id).addEventListener('input',e=>{CFG[k]=e.target.value.trim?e.target.value.trim():e.target.value;if(k==='system')CFG[k]=e.target.value;saveCfg();updChips()});
+  bind('#cType','type');bind('#cBase','base');bind('#cKey','key');bind('#cModel','model');bind('#cSys','system');
+  $$('#cType').addEventListener('change',e=>{CFG.type=e.target.value;saveCfg()});
+  $$('#presets').onclick=e=>{const b=e.target.closest('[data-pr]');if(!b)return;const p=PRESETS[b.dataset.pr];
+    CFG.preset=b.dataset.pr;CFG.type=p.type;if(p.base||b.dataset.pr!=='custom')CFG.base=p.base;if(p.model||b.dataset.pr!=='custom')CFG.model=p.model;CFG.models=[];saveCfg();updChips();openSettings()};
+  $$('#kShow').onclick=()=>{const k=$$('#cKey');k.type=k.type==='password'?'text':'password'};
+  $$('#mFetch').onclick=()=>fetchModels().then(()=>{});
+  $$('#tgAgent').onclick=e=>{CFG.agent=!CFG.agent;saveCfg();e.currentTarget.classList.toggle('on',CFG.agent);toast(CFG.agent?'Ajan modu açık':'Ajan modu kapalı')};
+  $$('#goTermux').onclick=openTermuxSetup;
+  $$('#apiTest').onclick=async()=>{if(!needsKeyOk())return;toast('Test ediliyor…');
+    try{const hh=streamChat([{role:'user',content:'Sadece "tamam" yaz.'}],'Çok kısa yanıt ver.',()=>{});const t=await hh.promise;toast('Başarılı ✓ '+String(t).slice(0,40))}catch(e){toast(String(e.message).slice(0,160))}};
+  $$('#fs').oninput=e=>document.documentElement.style.setProperty('--fs',e.target.value);
+  $$('#clearAll').onclick=()=>{S.chats=[];store.set('oo_chats',[]);toast('Geçmiş temizlendi')};
+  $$('.sw').onclick=e=>{const sw=e.target.closest('[data-col]');if(!sw)return;
+    document.documentElement.style.setProperty('--acc',sw.dataset.col);document.documentElement.style.setProperty('--accbg',sw.dataset.bg);
+    document.querySelectorAll('.sw i').forEach(x=>x.classList.remove('on'));sw.classList.add('on');store.set('oo_theme',[sw.dataset.col,sw.dataset.bg])};
+}
+$('#bSet').onclick=openSettings;
+(()=>{const th=store.get('oo_theme',null);if(th){document.documentElement.style.setProperty('--acc',th[0]);document.documentElement.style.setProperty('--accbg',th[1])}})();
+
+/* ---- Termux kurulumu ---- */
+function openTermuxSetup(){
+  refreshInfo();
+  const b=(v,y,n)=>`<span class="st ${v?'ok':'no'}">${v?y:n}</span>`;
+  openPanel('Terminal motoru',`
+  <div class="row"><div class="g">Gömülü Termux motoru<small>${NATIVE?(INFO.ready?'bash, pkg ve apt hazır':'Kurulum tamamlanmadı, uygulamayı yeniden açın'):'Önizleme modu: yalnızca APK içinde'}</small></div>${b(INFO.ready,'hazır','yok')}</div>
+  <div class="btns"><button class="btn" id="tOpen">Tam terminal</button><button class="btn" id="tTest">Test</button><button class="btn" id="tUpd">pkg güncelle</button><button class="btn" id="tBase">Temel araçlar</button></div>
+  <div class="log" id="tOut" style="min-height:80px">Hazır.</div>`);
+  const T=c=>NATIVE?Android.termuxRunInTerminal(tok(),c):toast('Yalnızca APK içinde');
+  $('#tOpen').onclick=()=>NATIVE?Android.termuxOpen(tok()):toast('Yalnızca APK içinde');
+  $('#tUpd').onclick=()=>T('pkg update -y && pkg upgrade -y');
+  $('#tBase').onclick=()=>T('pkg install -y git curl wget python nodejs openssh nano');
+  $('#tTest').onclick=async()=>{$('#tOut').textContent='Test ediliyor…';const r=await runCmd('echo Merhaba Termux; uname -m; echo $PREFIX',30000);refreshInfo();$('#tOut').textContent=fmtRes(r)||'(çıktı yok)'}}
+
+/* ---- Terminal ---- */
+let CWD='~',TLOG='Darknes Lord terminal — komutlar gömülü Termux motorunda çalışır. "yardım" yazın.\n';
+$('#bTerm').onclick=()=>{
+  openPanel('Terminal',`<div class="btns"><button class="btn" id="tOpen2">Tam terminal</button><button class="btn" id="tSetup">Motor</button><button class="btn" id="tClr">Temizle</button></div>
+  <div class="log" id="tlog" style="min-height:430px"></div>
+  <div class="term-in"><span id="tp" class="tprompt"></span><input id="tin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="komut"></div>`);
+  const tl=$('#tlog'),tin=$('#tin');let hist=store.get('oo_hist',[]),hi=hist.length;
+  const prompt=()=>{$('#tp').textContent=(CWD==='~'?'~':CWD.replace(/^.*\//,'')||'/')+' $'};
+  const out=t=>{tl.textContent+=t+'\n';tl.scrollTop=tl.scrollHeight};
+  tl.textContent=TLOG;prompt();
+  $('#tOpen2').onclick=()=>NATIVE?Android.termuxOpen(tok()):toast('Yalnızca APK içinde');
+  $('#tSetup').onclick=openTermuxSetup;
+  $('#tClr').onclick=()=>{TLOG='';tl.textContent=''};
+  tin.onkeydown=async e=>{
+    if(e.key==='ArrowUp'&&hist.length){hi=Math.max(0,hi-1);tin.value=hist[hi]||''}
+    if(e.key==='ArrowDown'){hi=Math.min(hist.length,hi+1);tin.value=hist[hi]||''}
+    if(e.key!=='Enter')return;const v=tin.value.trim();tin.value='';if(!v)return;
+    hist.push(v);hist=hist.slice(-50);hi=hist.length;store.set('oo_hist',hist);
+    out('$ '+v);
+    if(v==='clear'||v==='temizle'){tl.textContent='';TLOG='';return}
+    if(v==='yardım'||v==='help'){out('Her komut Termux (bash) içinde çalışır. cd çalışma dizinini korur.\nÖrnekler: ls, pkg install git, python -V, adb devices');TLOG=tl.textContent;return}
+    tin.disabled=true;
+    const wrap='cd '+(CWD==='~'?'~':q(CWD))+' 2>/dev/null\n'+v+'\n__rc=$?\necho "__OOPWD__$PWD"\nexit $__rc';
+    const r=await runCmd(wrap,600000);tin.disabled=false;tin.focus();
+    let so=r.stdout||'';const m=so.match(/__OOPWD__(.*)\s*$/);if(m){CWD=m[1].trim();so=so.replace(/__OOPWD__.*\s*$/,'')}
+    r.stdout=so;const t=fmtRes(r);if(t)out(t);if(r.err>0&&r.errmsg&&!t.includes(r.errmsg))out(r.errmsg);
+    TLOG=tl.textContent;prompt()};
+  setTimeout(()=>tin.focus(),300)};
+
+/* ---- ADB Merkezi ---- */
+const ADB={connected:false};
+function updAdbDot(){$('#adbDot').classList.toggle('off',!ADB.connected)}
+async function adbRefresh(){const r=await runCmd('adb devices 2>&1',60000);const t=fmtRes(r);ADB.connected=t.split('\n').some(l=>/\tdevice\s*$/.test(l));updAdbDot();return t}
+$('#bAdb').onclick=()=>{
+  const A=[['Ekran görüntüsü','adb exec-out screencap -p > ~/tela.png && echo "~/tela.png kaydedildi"'],['Logcat (40 satır)','adb logcat -d | tail -40'],['Ana ekran','adb shell input keyevent KEYCODE_HOME'],['Geri','adb shell input keyevent KEYCODE_BACK'],['Ayarları aç','adb shell am start -a android.settings.SETTINGS'],['Model','adb shell getprop ro.product.model'],['Paketler','adb shell pm list packages -3']];
+  openPanel('ADB Merkezi',`
+  <div class="row"><div class="g" id="adbSt">Durum denetleniyor…<small>adb devices</small></div><button class="btn" id="adbRef">Yenile</button></div>
+  <div class="btns">${A.map((a,i)=>`<button class="btn" data-ai="${i}">${a[0]}</button>`).join('')}</div>
+  <div class="fld"><label>Kablosuz bağlan</label><div class="two"><input id="adbAddr" placeholder="192.168.1.20:5555" autocapitalize="off"><button class="btn" id="adbConn">Bağlan</button></div></div>
+  <div class="fld"><label>Eşleştir (Kablosuz hata ayıklama)</label><div class="two"><input id="adbPair" placeholder="ip:port" autocapitalize="off"><input id="adbCode" placeholder="kod" style="max-width:110px"><button class="btn" id="adbPairB">Eşleştir</button></div></div>
+  <div class="fld"><label>Özel komut</label><div class="two"><input id="adbCmd" placeholder="adb shell ..." autocapitalize="off"><button class="btn" id="adbRun">Çalıştır</button></div></div>
+  <div class="log" id="adbLog" style="min-height:180px">ADB hazır. adb yoksa Eklentiler'den "ADB" kurun.\n</div>`);
+  const log=t=>{const l=$('#adbLog');l.textContent+=t+'\n';l.scrollTop=l.scrollHeight};
+  const run=async c=>{log('$ '+c);const r=await runCmd(c,120000);log(fmtRes(r)||'(çıktı yok)');return r};
+  const refresh=async()=>{const t=await adbRefresh();$('#adbSt').innerHTML=(ADB.connected?'Cihaz bağlı':'Cihaz yok')+'<small>'+esc(t.split('\n').slice(0,3).join(' · ').slice(0,80))+'</small>'};
+  refresh();
+  $('#adbRef').onclick=refresh;
+  $('#pbody').querySelectorAll('[data-ai]').forEach(b=>b.onclick=()=>run(A[+b.dataset.ai][1]));
+  $('#adbConn').onclick=async()=>{const a=$('#adbAddr').value.trim();if(a){await run('adb connect '+q(a));refresh()}};
+  $('#adbPairB').onclick=async()=>{const a=$('#adbPair').value.trim(),c=$('#adbCode').value.trim();if(a&&c)await run('adb pair '+q(a)+' '+q(c))};
+  $('#adbRun').onclick=()=>{const c=$('#adbCmd').value.trim();if(c)run(c)}};
+
+/* ---- Eklentiler (Termux paketleri) ---- */
+const EXT=[['kotlinc','Kotlin derleyici','kotlin'],['jadx','JADX (APK → Java)','jadx'],['apktool','Apktool','apktool'],['adb','ADB (android-tools)','android-tools'],['readelf','readelf / objdump','binutils'],['git','Git','git'],['python','Python','python']];
+$('#bExt').onclick=()=>{
+  openPanel('Eklentiler',`<p class="msg-sub">Termux paketleri. Durum Termux'tan denetlenir; "Kur" ilgili paketi <b>pkg install</b> ile kurar.</p>
+  ${EXT.map(e=>`<div class="row"><div class="g">${e[1]}<small>pkg: ${e[2]}</small></div><span class="st" id="es_${e[0]}">?</span><button class="btn" data-ek="${e[0]}">Kur</button></div>`).join('')}
+  <div class="btns"><button class="btn" id="extChk">Denetle</button></div>
+  <div class="log" id="extLog" style="min-height:120px">Hazır.\n</div>`);
+  const chk=async()=>{const r=await runCmd('for c in '+EXT.map(e=>e[0]).join(' ')+'; do command -v $c >/dev/null 2>&1 && echo "$c=1" || echo "$c=0"; done',60000);
+    const t=r.stdout||'';EXT.forEach(e=>{const el=$('#es_'+e[0]);if(!el)return;const m=t.match(new RegExp('^'+e[0]+'=([01])','m'));
+      if(m){el.textContent=m[1]==='1'?'kurulu':'yok';el.className='st '+(m[1]==='1'?'ok':'no')}else el.textContent='?'});
+    if(r.err>0)$('#extLog').textContent=fmtRes(r)};
+  chk();$('#extChk').onclick=chk;
+  $('#pbody').querySelectorAll('[data-ek]').forEach(b=>b.onclick=async()=>{
+    const e=EXT.find(x=>x[0]===b.dataset.ek);const log=$('#extLog');log.textContent='pkg install '+e[2]+' …\n';b.disabled=true;
+    const r=await runCmd('(pkg update -y >/dev/null 2>&1; DEBIAN_FRONTEND=noninteractive pkg install -y '+e[2]+') 2>&1 | tail -20',900000);
+    b.disabled=false;log.textContent+=fmtRes(r)+'\n';chk()})};
+
+/* ===================== başlangıç ===================== */
+updChips();hydrate();updSend();updPip();
+setTimeout(refreshInfo,400);
+
+</script>
+</body>
+</html>
