@@ -7,7 +7,7 @@ android {
     compileSdk 34
 
     defaultConfig {
-        applicationId 'com.oodleco.app'
+        applicationId 'com.yapay.ui'
         minSdk 26
         targetSdk 34
         versionCode 1

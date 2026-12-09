@@ -1,0 +1,46 @@
+name: APK Derle (com.yapay.ui, harici Termux)
+
+on:
+  push:
+    branches: [oodleco]
+    paths: ['legacy/**', '.github/workflows/build-yapay.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: legacy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - name: Lisanslar
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: APK derle
+        run: gradle assembleRelease --no-daemon --stacktrace
+      - name: Hazırla
+        run: cp app/build/outputs/apk/release/app-release.apk ../DarknesLord-yapay-ui.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DarknesLord-yapay-ui
+          path: DarknesLord-yapay-ui.apk
+      - name: Release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete yapay-ui-latest --yes --cleanup-tag || true
+          gh release create yapay-ui-latest DarknesLord-yapay-ui.apk \
+            --title "Darknes Lord com.yapay.ui" \
+            --notes "Paket adı com.yapay.ui. Termux komutları için ayrı kurulu Termux gerekir." \
+            --target "${{ github.sha }}"
