@@ -2,24 +2,18 @@ name: Probe
 on:
   push:
     branches: [oodleco]
+    paths: ['.github/workflows/probe.yml']
 jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Termux kaynağını incele
+      - name: Termux kaynağını incele (2)
         run: |
           git clone -q --depth 1 --branch v0.118.3 https://github.com/termux/termux-app.git t
           cd t
-          echo "=== gradle.properties"; cat gradle.properties
-          echo "=== settings.gradle"; cat settings.gradle
-          echo "=== root build.gradle"; cat build.gradle
-          echo "=== wrapper"; cat gradle/wrapper/gradle-wrapper.properties
-          echo "=== manifest"; cat app/src/main/AndroidManifest.xml
-          echo "=== installer"; grep -n "public static\|class \|import android" app/src/main/java/com/termux/app/TermuxInstaller.java | head -50
-          echo "=== styles"; grep -rn "name=\"Theme" app/src/main/res/values*/ | head
-          echo "=== strings"; grep -rn "application_name\|TermuxApp" --include=*.xml app/src/main/res | head
-          echo "=== icons"; find app/src/main/res -name "ic_launcher*" | sort
-          echo "=== debug_build.yml"; cat .github/workflows/debug_build.yml
-          echo "=== RunCommandService"; sed -n 1,260p app/src/main/java/com/termux/app/RunCommandService.java
-          echo "=== termux props"; grep -rn "allow-external-apps\|ALLOW_EXTERNAL" --include=*.java . | head -20
-          echo "=== java files"; ls app/src/main/java/com/termux/app
+          echo "=== installer head"; sed -n 55,135p app/src/main/java/com/termux/app/TermuxInstaller.java
+          echo "=== activity call"; grep -n -B3 -A12 "setupBootstrapIfNeeded" app/src/main/java/com/termux/app/TermuxActivity.java
+          echo "=== app/build.gradle"; cat app/build.gradle
+          echo "=== strings head"; sed -n 1,25p app/src/main/res/values/strings.xml
+          echo "=== ic_launcher.xml"; cat app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          echo "=== java/sdkmanager"; java -version 2>&1 | head -1; ls $ANDROID_HOME/cmdline-tools $ANDROID_HOME/ndk 2>&1 | head; echo ANDROID_HOME=$ANDROID_HOME
