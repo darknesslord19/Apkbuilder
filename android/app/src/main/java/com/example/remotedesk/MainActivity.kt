@@ -47,6 +47,14 @@ class MainActivity : AppCompatActivity(), SignalListener {
 
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
 
+        val etServer = findViewById<EditText>(R.id.etServer)
+        etServer.setText(Prefs.server(this))
+        findViewById<Button>(R.id.btnSaveServer).setOnClickListener {
+            Prefs.saveServer(this, etServer.text.toString())
+            Signaling.disconnect()
+            tvId.text = "ID: ..."
+            connectSignal()
+        }
         findViewById<Button>(R.id.btnA11y).setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
@@ -71,8 +79,18 @@ class MainActivity : AppCompatActivity(), SignalListener {
             tvId.text = "ID: " + (Signaling.myId ?: "...")
             tvStatus.text = "Çevrimiçi"
         } else {
-            Signaling.connect(Prefs.id(this), Prefs.password(this))
+            connectSignal()
         }
+    }
+
+    private fun connectSignal() {
+        if (Prefs.server(this).isBlank()) { tvStatus.text = "Sunucu adresi girin"; return }
+        tvStatus.text = "Bağlanıyor..."
+        Signaling.connect(Prefs.server(this), Prefs.id(this), Prefs.password(this))
+    }
+
+    override fun onError(code: String) {
+        if (code == "no_server") tvStatus.text = "Sunucu adresi geçersiz"
     }
 
     override fun onStop() { Signaling.remove(this); super.onStop() }

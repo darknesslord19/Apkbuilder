@@ -33,9 +33,14 @@ object Signaling {
     fun add(l: SignalListener) { listeners.add(l) }
     fun remove(l: SignalListener) { listeners.remove(l) }
 
-    fun connect(savedId: String?, password: String) {
+    fun disconnect() { ws?.close(1000, null); ws = null; connected = false; myId = null }
+
+    fun connect(url: String, savedId: String?, password: String) {
         if (connected) return
-        ws = http.newWebSocket(Request.Builder().url(Config.SERVER_URL).build(), object : WebSocketListener() {
+        val req = try { Request.Builder().url(url.trim()).build() } catch (e: Exception) {
+            main.post { listeners.forEach { it.onError("no_server") } }; return
+        }
+        ws = http.newWebSocket(req, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 connected = true
                 send(JSONObject().put("type", "register").put("id", savedId ?: "").put("password", password))

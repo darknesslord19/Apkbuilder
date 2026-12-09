@@ -52,7 +52,7 @@ class ViewerActivity : AppCompatActivity(), SignalListener {
         Signaling.add(this)
         if (Signaling.connected) sendConnect(pw) else {
             tvState.text = "Sunucuya bağlanılıyor..."
-            Signaling.connect(Prefs.id(this), Prefs.password(this))
+            Signaling.connect(Prefs.server(this), Prefs.id(this), Prefs.password(this))
             pendingPw = pw
         }
 
@@ -121,6 +121,7 @@ class ViewerActivity : AppCompatActivity(), SignalListener {
             "not_found" -> "Bu ID çevrimiçi değil"
             "bad_password" -> "Şifre yanlış"
             "blocked" -> "Çok fazla hatalı deneme"
+            "no_server" -> "Sunucu adresi geçersiz"
             else -> "Hata: $code"
         }
     }
