@@ -1,0 +1,52 @@
+name: APK Derle
+
+on:
+  push:
+    branches: [oodleco]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@v4
+
+      - name: JDK 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Gradle kur
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Android lisanslarını kabul et
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: APK derle (release, imzalı)
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: APK'yı hazırla
+        run: cp app/build/outputs/apk/release/app-release.apk Oodleco.apk
+
+      - name: Artifact olarak yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Oodleco-APK
+          path: Oodleco.apk
+
+      - name: "Release yayınla (son derleme)"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete oodleco-latest --yes --cleanup-tag || true
+          gh release create oodleco-latest Oodleco.apk \
+            --title "Oodleco (son derleme)" \
+            --notes "Otomatik derleme: ${{ github.sha }}. APK'yı indirip kurun." \
+            --target "${{ github.sha }}"

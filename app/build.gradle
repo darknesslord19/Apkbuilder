@@ -1,0 +1,45 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.oodleco.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.oodleco.app'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    signingConfigs {
+        oodleco {
+            storeFile file('oodleco.keystore')
+            storePassword 'oodleco123'
+            keyAlias 'oodleco'
+            keyPassword 'oodleco123'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.oodleco
+        }
+        debug {
+            signingConfig signingConfigs.oodleco
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
