@@ -2,19 +2,19 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#12121a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Oodleco</title>
+<title>Darknes Lord</title>
 <style>
   :root{--acc:#a99bff;--accbg:#2a2147;--fs:1}
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%;background:#000;overflow:hidden}
+  html,body{height:100%;background:#000;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation;overscroll-behavior:none}
   body{font-family:Roboto,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#fff}
   button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-  #stage{width:576px;height:100vh;background:#0b0b12;position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;display:flex;flex-direction:column}
+  #stage{width:576px;height:100vh;background:#0b0b12;position:absolute;left:0;top:0;transform-origin:0 0;-webkit-text-size-adjust:100%;overflow:hidden;display:flex;flex-direction:column}
   svg{display:block}
 
   .status{height:60px;padding:0 28px 0 32px;display:flex;align-items:center;justify-content:space-between;background:#12121a;font-size:19px;font-weight:500;flex:none}
@@ -198,7 +198,7 @@
 <div id="stage">
 
   <div class="appbar">
-    <div class="title"><b>Oodleco</b><span><i id="onl"></i><em id="onltxt" style="font-style:normal">çevrimiçi</em></span></div>
+    <div class="title"><b>Darknes Lord</b><span><i id="onl"></i><em id="onltxt" style="font-style:normal">çevrimiçi</em></span></div>
     <div class="icons">
       <button class="ib" id="bPip" title="Mini pencere"><i data-i="pip" data-s="24"></i></button>
       <button class="ib" id="bHist" title="Geçmiş"><i data-i="history" data-s="28"></i></button>
@@ -215,7 +215,7 @@
     <div id="welcome">
       <div class="brand">
         <div class="logo"><i data-i="rocket" data-s="34"></i></div>
-        <div><b>Oodleco</b><span>YZ Stüdyosu · Kotlin · C · Web · ADB</span></div>
+        <div><b>Darknes Lord</b><span>YZ Stüdyosu · Kotlin · C · Web · ADB</span></div>
       </div>
       <h1>Bugün ne inşa edelim?</h1>
       <p class="sub">Android uygulamalarını doğrudan telefonda derleyin, web sayfalarını canlı görün, APK'ları inceleyin ve görevleri tek komutla otomatikleştirin.</p>
@@ -307,7 +307,12 @@ function md(t){
 const st=$('#stage');
 function fit(){const vw=innerWidth,vh=(window.visualViewport?visualViewport.height:innerHeight);
   const s=vw<=700?vw/576:Math.min(1.15,Math.max(.85,vh/1156));
-  st.style.width=(vw/s)+'px';st.style.height=(vh/s)+'px';st.style.transform='scale('+s+')'}
+  st.style.width=(vw/s)+'px';st.style.height=(vh/s)+'px';
+  /* 'zoom' gerçek yerleşim genişliğini cihaza eşitler (yazı büyütme/otomatik boyutlama olmaz) */
+  if(window.CSS&&CSS.supports&&CSS.supports('zoom','1')){st.style.zoom=s;st.style.transform='none'}
+  else{st.style.zoom='';st.style.transform='scale('+s+')'}}
+['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
+document.addEventListener('dblclick',e=>e.preventDefault());
 addEventListener('resize',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);fit();
 addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
 function netState(){const on=navigator.onLine;$('#onl').classList.toggle('off',!on);$('#onltxt').textContent=on?'çevrimiçi':'çevrimdışı'}
@@ -390,7 +395,7 @@ function apiErr(raw,status){let m='';try{const j=JSON.parse(raw);m=(j.error&&(j.
   return 'API hatası '+status+': '+(m||String(raw).slice(0,250)||'bilinmeyen hata')}
 
 function sysPrompt(){
-  let s='Sen Oodleco adlı, Android telefonda çalışan bir Yapay Zekâ Stüdyosu asistanısın. Kullanıcı başka bir dil istemedikçe her zaman Türkçe yanıt ver. '+
+  let s='Sen Darknes Lord adlı, Android telefonda çalışan bir Yapay Zekâ Stüdyosu asistanısın. Kullanıcı başka bir dil istemedikçe her zaman Türkçe yanıt ver. '+
   'Kullanıcı Termux (Android) ortamındadır: komutlar bash ile çalışır, paket yöneticisi "pkg"dir, ev dizini ~ (/data/data/com.termux/files/home). '+
   'Çalıştırılabilir kabuk komutlarını "termux" diline sahip kod bloğunda ver (kullanıcı "Çalıştır" düğmesiyle çalıştırır). '+
   'Web sayfalarını tek dosyalık, kendi kendine yeten bir "html" kod bloğunda ver; uygulama bunu canlı önizler. Kısa, net ve doğru ol.';
@@ -691,7 +696,7 @@ function openTermuxSetup(){
   const b=(v,y,n)=>`<span class="st ${v?'ok':'no'}">${v?y:n}</span>`;
   openPanel('Termux kurulumu',`
   <div class="row"><div class="g">Termux<small>${NATIVE?(INFO.termux?'sürüm '+(INFO.termuxVersion||'?'):'F-Droid veya GitHub sürümünü kurun'):'Önizleme modu: yalnızca APK içinde'}</small></div>${b(INFO.termux,'kurulu','yok')}</div>
-  <div class="row"><div class="g">Komut çalıştırma izni<small>Oodleco → Termux</small></div>${b(INFO.perm,'verildi','verilmedi')}</div>
+  <div class="row"><div class="g">Komut çalıştırma izni<small>Darknes Lord → Termux</small></div>${b(INFO.perm,'verildi','verilmedi')}</div>
   <ol class="steps2">
     <li>Termux'u <b>F-Droid</b> ya da <b>GitHub</b> sürümünden kurun (Play Store sürümü eski).</li>
     <li>Termux'u açıp aşağıdaki komutu bir kez çalıştırın (Kopyala'ya basıp Termux'a yapıştırın):<br><code>${esc(SETUP_CMD)}</code></li>
@@ -706,7 +711,7 @@ function openTermuxSetup(){
   $('#tTest').onclick=async()=>{$('#tOut').textContent='Test ediliyor…';const r=await runCmd('echo Merhaba Termux; uname -m; echo $PREFIX',30000);refreshInfo();$('#tOut').textContent=fmtRes(r)||'(çıktı yok)'}}
 
 /* ---- Terminal ---- */
-let CWD='~',TLOG='Oodleco terminal — komutlar Termux\'ta çalışır. "yardım" yazın.\n';
+let CWD='~',TLOG='Darknes Lord terminal — komutlar Termux\'ta çalışır. "yardım" yazın.\n';
 $('#bTerm').onclick=()=>{
   openPanel('Terminal',`<div class="btns"><button class="btn" id="tOpen2">Termux'u aç</button><button class="btn" id="tSetup">Kurulum</button><button class="btn" id="tClr">Temizle</button></div>
   <div class="log" id="tlog" style="min-height:430px"></div>

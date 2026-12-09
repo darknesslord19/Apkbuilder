@@ -1,4 +1,4 @@
-# Oodleco
+# Darknes Lord
 
 Telefonda çalışan, yapay zekâ destekli bir Android stüdyosu: sohbet, canlı web önizlemesi, APK/ELF analizi, ADB merkezi ve **Termux** üzerinden gerçek komut çalıştırma.
 
@@ -14,8 +14,8 @@ Telefonda çalışan, yapay zekâ destekli bir Android stüdyosu: sohbet, canlı
 
 Her `oodleco` dalı gönderiminde GitHub Actions APK'yı derler:
 
-- **Releases → "Oodleco (son derleme)"** altından `Oodleco.apk` dosyasını indirin, ya da
-- **Actions → son çalışma → Artifacts → Oodleco-APK**.
+- **Releases → "Darknes Lord (son derleme)"** altından `DarknesLord.apk` dosyasını indirin, ya da
+- **Actions → son çalışma → Artifacts → DarknesLord-APK**.
 
 APK sabit bir anahtarla imzalanır; yeni sürümler eskisinin üzerine güncelleme olarak kurulur.
 
@@ -26,7 +26,7 @@ APK sabit bir anahtarla imzalanır; yeni sürümler eskisinin üzerine güncelle
    ```sh
    mkdir -p ~/.termux && echo "allow-external-apps=true" >> ~/.termux/termux.properties && termux-reload-settings
    ```
-3. Oodleco → Ayarlar → **Termux kurulumu** → **İzin iste** → izni verin → **Bağlantıyı test et**.
+3. Darknes Lord → Ayarlar → **Termux kurulumu** → **İzin iste** → izni verin → **Bağlantıyı test et**.
 
 ## API ayarı
 

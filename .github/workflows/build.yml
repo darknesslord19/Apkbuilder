@@ -33,20 +33,20 @@ jobs:
         run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: APK'yı hazırla
-        run: cp app/build/outputs/apk/release/app-release.apk Oodleco.apk
+        run: cp app/build/outputs/apk/release/app-release.apk DarknesLord.apk
 
       - name: Artifact olarak yükle
         uses: actions/upload-artifact@v4
         with:
-          name: Oodleco-APK
-          path: Oodleco.apk
+          name: DarknesLord-APK
+          path: DarknesLord.apk
 
       - name: "Release yayınla (son derleme)"
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete oodleco-latest --yes --cleanup-tag || true
-          gh release create oodleco-latest Oodleco.apk \
-            --title "Oodleco (son derleme)" \
+          gh release create oodleco-latest DarknesLord.apk \
+            --title "Darknes Lord (son derleme)" \
             --notes "Otomatik derleme: ${{ github.sha }}. APK'yı indirip kurun." \
             --target "${{ github.sha }}"

@@ -45,7 +45,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Oodleco: tam ekran WebView kabuğu.
+ * Darknes Lord: tam ekran WebView kabuğu.
  * - Yapay zekâ API çağrılarını (akışlı) yerel olarak yapar (CORS yok).
  * - Komutları Termux'ta (RUN_COMMAND) ya da uygulamanın kendi kabuğunda çalıştırır.
  * Tüm köprü yöntemleri, yalnızca ana sayfanın bildiği rastgele bir jetonla çalışır;
@@ -88,6 +88,17 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
         s.setAllowContentAccess(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        // Sabit, mobil uyumlu görünüm: yakınlaştırma ve yazı büyütme yok
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setDisplayZoomControls(false);
+        s.setTextZoom(100);
+        s.setUseWideViewPort(false);
+        s.setLoadWithOverviewMode(false);
+        s.setLayoutAlgorithm(WebSettings.LayoutAlgorithm.NORMAL);
+        if (Build.VERSION.SDK_INT >= 29 && Build.VERSION.SDK_INT < 33) {
+            s.setForceDark(WebSettings.FORCE_DARK_OFF);
+        }
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         web.setBackgroundColor(0xFF0B0B12);
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
@@ -304,7 +315,7 @@ public class MainActivity extends Activity {
                 return;
             }
             if (!termuxPermGranted()) {
-                termuxError(id, "Oodleco'ya Termux'ta komut çalıştırma izni verilmemiş. Terminal > Termux kurulumu bölümünden izin isteyin.");
+                termuxError(id, "Darknes Lord'a Termux'ta komut çalıştırma izni verilmemiş. Terminal > Termux kurulumu bölümünden izin isteyin.");
                 return;
             }
             try {
@@ -451,11 +462,11 @@ public class MainActivity extends Activity {
             if (!ok(t)) return;
             runOnUiThread(() -> {
                 ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Oodleco", text));
+                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Darknes Lord", text));
             });
         }
 
-        /** Dosyayı İndirilenler/Oodleco klasörüne kaydeder; yolu döndürür. */
+        /** Dosyayı İndirilenler/DarknesLord klasörüne kaydeder; yolu döndürür. */
         @JavascriptInterface
         public String saveFile(String t, String name, String content) {
             if (!ok(t)) return "";
@@ -466,15 +477,15 @@ public class MainActivity extends Activity {
                 if (Build.VERSION.SDK_INT >= 29) {
                     ContentValues v = new ContentValues();
                     v.put(MediaStore.Downloads.DISPLAY_NAME, safe);
-                    v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Oodleco");
+                    v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/DarknesLord");
                     Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
                     if (uri == null) return "";
                     try (OutputStream os = getContentResolver().openOutputStream(uri)) {
                         os.write(data);
                     }
-                    return "İndirilenler/Oodleco/" + safe;
+                    return "İndirilenler/DarknesLord/" + safe;
                 } else {
-                    File dir = new File(getExternalFilesDir(null), "Oodleco");
+                    File dir = new File(getExternalFilesDir(null), "Darknes Lord");
                     dir.mkdirs();
                     File f = new File(dir, safe);
                     try (FileOutputStream os = new FileOutputStream(f)) {
