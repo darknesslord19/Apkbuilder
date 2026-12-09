@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RemoteDesk</string>
+    <string name="a11y_desc">Uzaktan bağlanan kişinin, sizin onayınızla bu cihazı dokunuş ve tuşlarla kontrol etmesini sağlar.</string>
+</resources>

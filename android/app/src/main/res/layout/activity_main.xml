@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:scrollbars="none">
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="20dp">
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="RemoteDesk" android:textSize="34sp" android:textStyle="bold"
+            android:textColor="#FFFFFF" android:letterSpacing="0.08"
+            android:shadowColor="#B491F0" android:shadowRadius="18"
+            android:layout_marginTop="8dp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Güvenli uzaktan erişim" android:textSize="13sp"
+            android:textColor="@color/text_secondary" android:layout_marginBottom="20dp" />
+
+        <!-- Bu cihaz: terminal kartı -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:padding="20dp"
+            android:background="@drawable/bg_terminal">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="~ $ bu-cihaz" android:textColor="@color/term_green" android:textSize="13sp" />
+            <TextView android:id="@+id/tvId" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                android:text="ID: ..." android:textColor="#FFFFFF"
+                android:textSize="30sp" android:textStyle="bold" android:textIsSelectable="true" />
+            <TextView android:id="@+id/tvPass" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="4dp"
+                android:text="Şifre: ..." android:textColor="@color/accent_light"
+                android:textSize="18sp" android:textIsSelectable="true" />
+            <TextView android:id="@+id/tvStatus" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="10dp"
+                android:text="Bağlanıyor..." android:textColor="@color/text_secondary" android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:layout_marginTop="12dp">
+            <Button android:id="@+id/btnA11y" style="@style/Btn.Secondary"
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:layout_marginEnd="6dp"
+                android:text="Kontrol izni" />
+            <Button android:id="@+id/btnNewPass" style="@style/Btn.Secondary"
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:layout_marginStart="6dp"
+                android:text="Şifre yenile" />
+        </LinearLayout>
+
+        <!-- Bağlan kartı -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:padding="20dp" android:layout_marginTop="24dp"
+            android:background="@drawable/bg_card">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="Uzak cihaza bağlan" android:textSize="16sp" android:textStyle="bold"
+                android:layout_marginBottom="14dp" />
+            <EditText android:id="@+id/etRemoteId" style="@style/Field"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:hint="Uzak ID (9 hane)" android:inputType="number" android:maxLength="9" />
+            <EditText android:id="@+id/etRemotePass" style="@style/Field"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="10dp" android:hint="Şifre"
+                android:inputType="textPassword" />
+            <Button android:id="@+id/btnConnect" style="@style/Btn.Primary"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="16dp" android:text="Bağlan" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>
