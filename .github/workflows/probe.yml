@@ -7,13 +7,12 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Termux kaynağını incele (2)
+      - name: Termux kaynağını incele (3)
         run: |
           git clone -q --depth 1 --branch v0.118.3 https://github.com/termux/termux-app.git t
           cd t
-          echo "=== installer head"; sed -n 55,135p app/src/main/java/com/termux/app/TermuxInstaller.java
-          echo "=== activity call"; grep -n -B3 -A12 "setupBootstrapIfNeeded" app/src/main/java/com/termux/app/TermuxActivity.java
-          echo "=== app/build.gradle"; cat app/build.gradle
-          echo "=== strings head"; sed -n 1,25p app/src/main/res/values/strings.xml
-          echo "=== ic_launcher.xml"; cat app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
-          echo "=== java/sdkmanager"; java -version 2>&1 | head -1; ls $ANDROID_HOME/cmdline-tools $ANDROID_HOME/ndk 2>&1 | head; echo ANDROID_HOME=$ANDROID_HOME
+          echo "=== actionServiceExecute"; n=$(grep -n "private void actionServiceExecute" app/src/main/java/com/termux/app/TermuxService.java | cut -d: -f1); sed -n "${n},$((n+95))p" app/src/main/java/com/termux/app/TermuxService.java
+          echo "=== PluginUtils allow"; sed -n 310,345p app/src/main/java/com/termux/app/utils/PluginUtils.java
+          echo "=== constants"; grep -n "ACTION_SERVICE_EXECUTE\|URI_SCHEME_SERVICE_EXECUTE\|EXTRA_ARGUMENTS\|EXTRA_WORKDIR\|EXTRA_BACKGROUND \|EXTRA_COMMAND_LABEL\|EXTRA_PENDING_INTENT\|EXTRA_STDIN\|EXTRA_SESSION_ACTION" termux-shared/src/main/java/com/termux/shared/termux/TermuxConstants.java | head -30
+          echo "=== plugin result extras"; grep -n "EXTRA_PLUGIN_RESULT_BUNDLE\|PLUGIN_RESULT_BUNDLE" -r termux-shared/src/main/java | head -12
+          echo "=== processPluginExecutionCommandResult"; grep -n "isPluginExecutionCommand" -r app/src/main/java termux-shared/src/main/java | head -20
