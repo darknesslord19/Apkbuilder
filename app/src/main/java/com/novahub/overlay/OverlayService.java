@@ -80,6 +80,68 @@ public class OverlayService extends Service {
     }
 
     private boolean hidden = false;
+    private View edgeView;
+    private boolean edgeOn = false;
+
+    private void updateEdge() {
+        boolean show = edgeOn && !expanded && !hidden && root != null;
+        if (!show) {
+            if (edgeView != null) {
+                try {
+                    wm.removeView(edgeView);
+                } catch (Exception ignored) {
+                }
+                edgeView = null;
+            }
+            return;
+        }
+        final boolean left = !"right".equals(side);
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(
+                px(16), Math.max(px(200), sh / 2),
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                PixelFormat.TRANSLUCENT);
+        p.gravity = Gravity.TOP | (left ? Gravity.START : Gravity.END);
+        p.x = 0;
+        p.y = sh / 4;
+        if (edgeView == null) {
+            View v = new View(this);
+            final float[] st = new float[]{0, 0};
+            final boolean[] fired = new boolean[]{false};
+            v.setOnTouchListener((view, ev) -> {
+                int a = ev.getActionMasked();
+                if (a == MotionEvent.ACTION_DOWN) {
+                    st[0] = ev.getRawX();
+                    st[1] = ev.getRawY();
+                    fired[0] = false;
+                    return true;
+                }
+                if (a == MotionEvent.ACTION_MOVE && !fired[0]) {
+                    boolean l = !"right".equals(side);
+                    float dx = l ? ev.getRawX() - st[0] : st[0] - ev.getRawX();
+                    if (dx > px(36) && Math.abs(ev.getRawY() - st[1]) < px(90)) {
+                        fired[0] = true;
+                        js("window.__edgeOpen&&__edgeOpen()");
+                    }
+                }
+                return true;
+            });
+            edgeView = v;
+            try {
+                wm.addView(v, p);
+            } catch (Exception e) {
+                edgeView = null;
+            }
+        } else {
+            try {
+                wm.updateViewLayout(edgeView, p);
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
     private boolean pageReady = false;
     static volatile String pendingShare = null;
 
@@ -106,6 +168,7 @@ public class OverlayService extends Service {
             if (!hidden && root != null) {
                 wm.removeView(root);
                 hidden = true;
+                updateEdge();
             }
             Intent i = new Intent(OverlayService.this, PickActivity.class);
             i.putExtra("mode", mode);
@@ -122,6 +185,7 @@ public class OverlayService extends Service {
             if (i.hidden && i.root != null) {
                 try { i.wm.addView(i.root, i.lp); } catch (Exception ignored) { }
                 i.hidden = false;
+                i.updateEdge();
             }
         });
     }
@@ -209,6 +273,7 @@ public class OverlayService extends Service {
         readScreen();
         side = sp.getString("side", "left");
         orbYdp = sp.getInt("y", 80);
+        edgeOn = sp.getBoolean("edge", false);
 
         root = new Root(this);
         web = new WebView(this);
@@ -301,6 +366,7 @@ public class OverlayService extends Service {
         int st = Math.round(statusH / dens);
         int sb = Math.round(navH / dens);
         js("window.__native&&__native('" + side + "'," + orbYdp + "," + expanded + "," + st + "," + sb + ")");
+        ui.post(this::updateEdge);
     }
 
     private void js(final String code) {
@@ -357,6 +423,8 @@ public class OverlayService extends Service {
     public void onDestroy() {
         running = false;
         inst = null;
+        edgeOn = false;
+        updateEdge();
         try {
             if (root != null && !hidden) wm.removeView(root);
         } catch (Exception ignored) {
@@ -462,6 +530,15 @@ public class OverlayService extends Service {
 
     // ---------- HTML köprüsü ----------
     private class Bridge {
+
+        @JavascriptInterface
+        public void setEdge(final boolean on) {
+            ui.post(() -> {
+                edgeOn = on;
+                sp.edit().putBoolean("edge", on).apply();
+                updateEdge();
+            });
+        }
 
         @JavascriptInterface
         public void pickImage() {
