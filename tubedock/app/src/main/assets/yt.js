@@ -6,9 +6,15 @@
   var st=document.createElement('style');
   st.textContent='ytm-promoted-sparkles-web-renderer,ytm-promoted-video-renderer,ytm-companion-slot,ytm-statement-banner-renderer,ad-slot-renderer,ytm-ad-slot-renderer,.video-ads,ytm-brand-video-singleton-renderer,#masthead-ad,.ytp-ad-overlay-slot,ytm-banner-promo-renderer{display:none!important}';
   document.documentElement.appendChild(st);
-  var inAd=false,wasMuted=false;
+  var inAd=false,wasMuted=false,lastInt=0;
+  ['touchstart','click','keydown','pointerdown'].forEach(function(n){document.addEventListener(n,function(){lastInt=Date.now()},true)});
+  document.addEventListener('pause',function(e){
+    var v=e.target;if(!v||v.tagName!=='VIDEO')return;
+    if(Date.now()-lastInt>2500&&!v.ended&&(!isFinite(v.duration)||v.currentTime<v.duration-1)){setTimeout(function(){try{v.play()}catch(x){}},150)}
+  },true);
+  try{window.addEventListener('blur',function(e){e.stopImmediatePropagation()},true);document.hasFocus=function(){return true}}catch(e){}
   window.__tdCmd=function(c){
-    var v=document.querySelector('video');if(!v)return;
+    lastInt=Date.now();var v=document.querySelector('video');if(!v)return;
     if(c==='toggle'){v.paused?v.play():v.pause()}
     else if(c.indexOf('seek:')===0){if(isFinite(v.duration))v.currentTime=v.duration*parseFloat(c.slice(5))}
     else if(c==='next'){var b=document.querySelector('.ytp-next-button,.player-controls-next,button[aria-label*="Next"],button[aria-label*="Sonraki"]');if(b)b.click();else if(isFinite(v.duration))v.currentTime=v.duration}

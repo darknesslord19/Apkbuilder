@@ -56,6 +56,7 @@ public class OverlayService extends Service {
 
     private String ytJs = "";
     private int adCount = 0;
+    private int lastPw = 0, lastPh = 0;
     private boolean adsOn = true;
 
     private float dens() { return Resources.getSystem().getDisplayMetrics().density; }
@@ -158,7 +159,10 @@ public class OverlayService extends Service {
         });
         yt.setClipToOutline(true);
         yt.setAlpha(0f);
-        dockRoot.addView(yt, new FrameLayout.LayoutParams(1, 1));
+        lastPw = px(300);
+        lastPh = px(400);
+        yt.setTranslationX(screenW() + px(40));
+        dockRoot.addView(yt, new FrameLayout.LayoutParams(lastPw, lastPh));
 
         dlp = newLp(px(86), px(86), false);
         dlp.x = px(8);
@@ -247,13 +251,18 @@ public class OverlayService extends Service {
             ui.post(() -> {
                 FrameLayout.LayoutParams lp;
                 if (vis) {
-                    lp = new FrameLayout.LayoutParams(Math.max(1, px(w)), Math.max(1, px(h)));
+                    lastPw = Math.max(1, px(w));
+                    lastPh = Math.max(1, px(h));
+                    lp = new FrameLayout.LayoutParams(lastPw, lastPh);
                     lp.leftMargin = px(l);
                     lp.topMargin = px(t);
+                    yt.setTranslationX(0);
                     yt.setAlpha(1f);
                 } else {
-                    lp = new FrameLayout.LayoutParams(1, 1);
+                    // Boyutunu koru (ses/yayın kesilmesin), sadece pencerenin dışına it ve gizle
+                    lp = new FrameLayout.LayoutParams(lastPw, lastPh);
                     yt.setAlpha(0f);
+                    yt.setTranslationX(screenW() + px(40));
                 }
                 yt.setLayoutParams(lp);
                 yt.invalidateOutline();
