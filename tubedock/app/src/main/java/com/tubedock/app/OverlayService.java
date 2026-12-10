@@ -292,6 +292,31 @@ public class OverlayService extends Service {
         @JavascriptInterface
         public void ads(final boolean on) { adsOn = on; js(yt, "window.TDAds=" + on + ";"); }
 
+        @JavascriptInterface
+        public String getPref(String k) {
+            return getSharedPreferences("td", MODE_PRIVATE).getString(k, "");
+        }
+
+        @JavascriptInterface
+        public void setPref(final String k, final String v) {
+            getSharedPreferences("td", MODE_PRIVATE).edit().putString(k, v).apply();
+            String code = "window.__pref&&__pref(" + JSONObject.quote(k) + "," + JSONObject.quote(v) + ")";
+            js(dock, code);
+            js(pweb, code);
+        }
+
+        @JavascriptInterface
+        public void psize(final double w, final double h) {
+            ui.post(() -> {
+                if (pweb == null) return;
+                plp.width = px(w);
+                plp.height = px(h);
+                plp.x = clamp(plp.x, 0, wPx() - plp.width);
+                plp.y = clamp(plp.y, 0, hPx() - plp.height);
+                try { wm.updateViewLayout(pweb, plp); } catch (Exception ignored) { }
+            });
+        }
+
         @JavascriptInterface public void showPlayer() { ui.post(OverlayService.this::openPlayer); }
         @JavascriptInterface public void closePlayer() { ui.post(OverlayService.this::closePlayerWin); }
         @JavascriptInterface public void quit() { ui.post(OverlayService.this::stopSelf); }
