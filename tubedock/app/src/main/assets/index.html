@@ -10,6 +10,11 @@ body[data-theme="light"]{--panel:#fff;--panel2:#ececec;--text:#111;--muted:#666;
 body[data-theme="blue"]{--panel:#0d1424;--panel2:#18233d;--line:#243456;--accent:#3d8bff;--desk:#1a2236;--card:#121c33}
 body[data-theme="green"]{--panel:#0c1710;--panel2:#16281b;--line:#22402b;--accent:#35d46a;--desk:#18251c;--card:#101f15}
 body[data-theme="rose"]{--panel:#1a0f14;--panel2:#2b1820;--line:#44242f;--accent:#ff5c8a;--desk:#2a1d22;--card:#22141a}
+body.app{background:transparent!important}
+body.app #dock{left:10px!important;top:10px!important}
+body.pmode #dock,body.pmode .hint{display:none!important}
+body.pmode #player{display:flex!important;left:10px!important;top:10px!important;right:auto!important;bottom:auto!important;transform:none!important;opacity:1!important;pointer-events:auto}
+#fab,#player{touch-action:none}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--desk);color:var(--text);overflow:hidden;transition:background .4s;user-select:none}
@@ -47,7 +52,7 @@ body.noads-off .badge{background:#777!important}
 body.noads-off .dot{background:#777}
 
 /* SAYFA PANELİ (ikonun yanında açılır) */
-#page{width:min(440px,calc(100vw - 104px));height:calc(100vh - 40px);background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:0 20px 50px #000a;display:flex;flex-direction:column;overflow:hidden;
+#page{width:var(--pw,min(440px,calc(100vw - 104px)));height:var(--ph,calc(100vh - 40px));background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:0 20px 50px #000a;display:flex;flex-direction:column;overflow:hidden;
   transform-origin:left top;transform:scaleX(.85) translateX(-30px);opacity:0;pointer-events:none;transition:transform .3s cubic-bezier(.2,.9,.3,1.1),opacity .2s,background .3s}
 #page.show{transform:none;opacity:1;pointer-events:auto}
 .ph{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
@@ -148,6 +153,7 @@ body.noads-off .dot{background:#777}
 
   <div id="page">
     <div class="ph">
+      <div class="ib" id="pback"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></div>
       <h2 id="pt">Ana Sayfa</h2>
       <div class="addr" id="addr">youtube.com</div>
       <div class="ib" id="pclose"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></div>
@@ -178,17 +184,28 @@ body.noads-off .dot{background:#777}
 
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const NA=!!window.Android;
+const MODE=location.search.indexOf('player')>=0?'player':'dock';
+if(NA){document.body.classList.add('app');
+  if(MODE==='dock'){const sw=Android.screenW(),sh=Android.screenH();
+    document.documentElement.style.setProperty('--pw',Math.max(180,Math.min(440,sw-64-12-22-6))+'px');
+    document.documentElement.style.setProperty('--ph',Math.max(300,Math.min(640,sh-120))+'px')}}
 const dock=$('#dock'),rail=$('#rail'),page=$('#page');
 
 /* sürükle (tık ile ayır) */
 function drag(handle,el,onclick){
+  if(NA){
+    handle.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;Android.dragStart()});
+    handle.addEventListener('pointerup',()=>{const m=Android.dragEnd();if(!m&&onclick)onclick()});
+    handle.addEventListener('pointercancel',()=>Android.dragEnd());
+    return}
   let sx,sy,ox,oy,moved=false,down=false;
   handle.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;down=true;moved=false;sx=e.clientX;sy=e.clientY;const r=el.getBoundingClientRect();ox=r.left;oy=r.top;handle.setPointerCapture(e.pointerId)});
   handle.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>5)moved=true;
     if(moved){el.style.left=Math.max(0,Math.min(innerWidth-80,ox+dx))+'px';el.style.top=Math.max(0,Math.min(innerHeight-70,oy+dy))+'px';el.style.right='auto';el.style.bottom='auto';window.syncPanel&&syncPanel()}});
   handle.addEventListener('pointerup',()=>{down=false;if(!moved&&onclick)onclick()});
 }
-drag($('#fab'),dock,()=>{rail.classList.toggle('open');if(!rail.classList.contains('open'))page.classList.remove('show');syncPanel()});
+drag($('#fab'),dock,()=>{rail.classList.toggle('open');if(!rail.classList.contains('open'))page.classList.remove('show');reportSize();syncPanel()});
 drag($('#player'),$('#player'));
 
 /* sahte içerik */
@@ -215,24 +232,32 @@ const pages={
  settings:['Ayarlar','tubedock://ayarlar',()=>`<div class="set"><div class="grow">Başlangıçta aç<small>Bilgisayar açılınca dock görünsün</small></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
    <div class="set"><div class="grow">Her zaman üstte<small>Diğer pencerelerin önünde kalsın</small></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
    <div class="set"><div class="grow">Arka plan oynatıcı<small>Pencere kapanınca ses devam etsin</small></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
-   <div class="set"><div class="grow">Kısayol<small>Ctrl + Shift + Y</small></div></div>`]
+   <div class="set" onclick="window.Android&&Android.quit()" style="cursor:pointer"><div class="grow">Tube Dock'u kapat<small>Yüzen pencereyi tamamen kapat</small></div></div>`]
 };
 let cur='home';
+let lw=0,lh=0,rt;
+function reportSize(){
+  if(!NA||MODE!=='dock')return;
+  const open=rail.classList.contains('open'),showP=page.classList.contains('show');
+  const railH=open?(66+$('#drop').scrollHeight+16):62;
+  const W=64+(showP?12+page.offsetWidth:0)+22,H=Math.max(railH,showP?page.offsetHeight:0)+22;
+  Android.size(Math.max(W,lw),Math.max(H,lh));
+  clearTimeout(rt);rt=setTimeout(()=>{lw=W;lh=H;Android.size(W,H)},520)}
 function isY(){const p=pages[cur];return !!(p&&p[3]&&window.Android)}
 function syncPanel(){
-  if(!window.Android)return;
+  if(!NA||MODE!=='dock')return;
   if(page.classList.contains('show')&&isY()){const r=$('#pbody').getBoundingClientRect();Android.panel(r.left,r.top,r.width,r.height,true)}
   else Android.panel(0,0,1,1,false)}
 function openPage(k){
   cur=k;const p=pages[k];$('#pt').textContent=p[0];$('#addr').textContent=p[1];
   const y=isY();$('#pbody').classList.toggle('yt',y);$('#pbody').innerHTML=y?'':p[2]();$('#pbody').scrollTop=0;
   page.classList.add('show');$$('.ri[data-p]').forEach(r=>r.classList.toggle('active',r.dataset.p==k));
-  if(y)Android.nav(p[3]);syncPanel();setTimeout(syncPanel,350);bind()}
+  if(y)Android.nav(p[3]);reportSize();syncPanel();setTimeout(syncPanel,360);bind()}
 function bind(){
   const t=$('#t1');if(t)t.onclick=()=>{adOn=!adOn;t.classList.toggle('on',adOn);document.body.classList.toggle('noads-off',!adOn);window.Android&&Android.ads(adOn)};
   $$('#pbody .sw').forEach(s=>s.onclick=()=>{document.body.dataset.theme=s.dataset.t;$$('#pbody .sw').forEach(x=>x.classList.toggle('sel',x==s))})}
 $$('.ri[data-p]').forEach(r=>r.onclick=()=>openPage(r.dataset.p));
-$('#pclose').onclick=()=>{page.classList.remove('show');$$('.ri').forEach(r=>r.classList.remove('active'));syncPanel()};
+$('#pclose').onclick=()=>{page.classList.remove('show');$$('.ri').forEach(r=>r.classList.remove('active'));syncPanel();reportSize()};
 
 /* reklam */
 let ads=0,adOn=true;
@@ -241,8 +266,8 @@ if(!window.Android)setInterval(()=>{if(adOn&&Math.random()<.6){ads++;const b=$('
 
 /* oynatıcı */
 const pl=$('#player');let playing=true,t=105,total=268;
-$('#bgBtn').onclick=()=>{page.classList.remove('show');$$('.ri').forEach(r=>r.classList.remove('active'));syncPanel();pl.style.display='flex';pl.classList.add('playing');requestAnimationFrame(()=>requestAnimationFrame(()=>pl.classList.add('show')))};
-$('#close').onclick=()=>{pl.classList.remove('show');setTimeout(()=>pl.style.display='none',400)};
+$('#bgBtn').onclick=()=>{page.classList.remove('show');$$('.ri').forEach(r=>r.classList.remove('active'));syncPanel();reportSize();if(NA){Android.showPlayer();return}pl.style.display='flex';pl.classList.add('playing');requestAnimationFrame(()=>requestAnimationFrame(()=>pl.classList.add('show')))};
+$('#close').onclick=()=>{if(NA){Android.closePlayer();return}pl.classList.remove('show');setTimeout(()=>pl.style.display='none',400)};
 $('#pp').onclick=()=>{if(window.Android){Android.media('toggle');return}playing=!playing;pl.classList.toggle('playing',playing);$('#ppIcon').innerHTML=playing?'<path d="M7 5h3v14H7zM14 5h3v14h-3z"/>':'<path d="M7 4l13 8-13 8z"/>'};
 const skins=['','dark','light'];let si=0;
 $('#skin').onclick=()=>{pl.classList.remove('dark','light');si=(si+1)%3;if(skins[si])pl.classList.add(skins[si])};
@@ -256,7 +281,11 @@ window.__media=(title,c,d,pl2)=>{if(title)$('.ttl').textContent=title;total=d||0
 window.addEventListener('resize',syncPanel);
 
 /* önizleme başlangıcı: açık gelsin */
-if(window.Android)document.querySelector('.hint').style.display='none';rail.classList.add('open');openPage('home');
+if(NA)document.querySelector('.hint').style.display='none';
+$('#pback').onclick=()=>NA&&Android.back();
+window.__url=u=>{if(isY())$('#addr').textContent=String(u).replace(/^https?:\/\/(m\.)?/,'')};
+if(MODE==='player'){document.body.classList.add('pmode');pl.style.display='flex';pl.classList.add('show','playing')}
+else{if(!NA){rail.classList.add('open');openPage('home')}else{reportSize()}}
 </script>
 </body>
 </html>
