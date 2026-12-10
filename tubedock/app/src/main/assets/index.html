@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tube Dock - Önizleme</title>
+<style>
+:root{--panel:#111;--panel2:#1d1d1d;--text:#fff;--muted:#a8a8a8;--line:#2a2a2a;--accent:#ff2d2d;--desk:#2f2f2f;--card:#1a1a1a}
+body[data-theme="light"]{--panel:#fff;--panel2:#ececec;--text:#111;--muted:#666;--line:#ddd;--desk:#cfcfd4;--card:#f1f1f1}
+body[data-theme="blue"]{--panel:#0d1424;--panel2:#18233d;--line:#243456;--accent:#3d8bff;--desk:#1a2236;--card:#121c33}
+body[data-theme="green"]{--panel:#0c1710;--panel2:#16281b;--line:#22402b;--accent:#35d46a;--desk:#18251c;--card:#101f15}
+body[data-theme="rose"]{--panel:#1a0f14;--panel2:#2b1820;--line:#44242f;--accent:#ff5c8a;--desk:#2a1d22;--card:#22141a}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--desk);color:var(--text);overflow:hidden;transition:background .4s;user-select:none}
+.hint{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;color:var(--muted);font-size:14px;line-height:1.7;opacity:.6;pointer-events:none;width:80%}
+.hint b{color:var(--text)}
+svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* DOCK */
+#dock{position:fixed;left:8px;top:8px;z-index:10;display:flex;align-items:flex-start;gap:12px;touch-action:none}
+#rail{width:64px;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:8px;box-shadow:0 20px 50px #000a;display:flex;flex-direction:column;align-items:center;transition:background .3s}
+#fab{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;cursor:grab;position:relative;flex:none}
+#fab:hover{background:var(--panel2)}
+#fab:active{cursor:grabbing}
+.logo{width:30px;height:21px;background:var(--accent);border-radius:6px;position:relative;transition:background .3s}
+.logo::after{content:"";position:absolute;left:12px;top:5.5px;border-left:8px solid #fff;border-top:5px solid transparent;border-bottom:5px solid transparent}
+#fab .badge{position:absolute;right:3px;top:3px;background:#22c55e;width:10px;height:10px;border-radius:50%;border:2px solid var(--panel)}
+body.noads-off .badge{background:#777!important}
+
+/* aşağı doğru açılan kısım */
+#drop{width:100%;overflow:hidden;max-height:0;opacity:0;transition:max-height .45s cubic-bezier(.3,.9,.3,1),opacity .25s}
+#rail.open #drop{max-height:700px;opacity:1}
+.sep{height:1px;background:var(--line);margin:6px 8px}
+.ri{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;cursor:pointer;position:relative;color:var(--text);margin:2px 0;transform:translateY(-10px);opacity:0;transition:background .15s,transform .35s,opacity .35s}
+#rail.open .ri{transform:none;opacity:1}
+#rail.open .ri:nth-child(1){transition-delay:.04s}#rail.open .ri:nth-child(2){transition-delay:.08s}#rail.open .ri:nth-child(3){transition-delay:.12s}
+#rail.open .ri:nth-child(4){transition-delay:.16s}#rail.open .ri:nth-child(6){transition-delay:.2s}#rail.open .ri:nth-child(7){transition-delay:.24s}
+#rail.open .ri:nth-child(8){transition-delay:.28s}#rail.open .ri:nth-child(10){transition-delay:.32s}#rail.open .ri:nth-child(11){transition-delay:.36s}
+#rail.open .ri:nth-child(12){transition-delay:.4s}#rail.open .ri:nth-child(13){transition-delay:.44s}
+.ri:hover{background:var(--panel2)}
+.ri.active{background:var(--panel2)}
+.ri.active svg{fill:currentColor;fill-opacity:.2}
+.ri.active::before{content:"";position:absolute;left:-8px;top:13px;bottom:13px;width:3px;border-radius:3px;background:var(--accent)}
+.ri[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:58px;top:50%;transform:translateY(-50%);background:#000;color:#fff;font-size:12px;padding:5px 9px;border-radius:8px;white-space:nowrap;z-index:5;pointer-events:none}
+.dot{position:absolute;right:9px;top:9px;width:8px;height:8px;border-radius:50%;background:#22c55e}
+body.noads-off .dot{background:#777}
+
+/* SAYFA PANELİ (ikonun yanında açılır) */
+#page{width:min(440px,calc(100vw - 104px));height:calc(100vh - 40px);background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:0 20px 50px #000a;display:flex;flex-direction:column;overflow:hidden;
+  transform-origin:left top;transform:scaleX(.85) translateX(-30px);opacity:0;pointer-events:none;transition:transform .3s cubic-bezier(.2,.9,.3,1.1),opacity .2s,background .3s}
+#page.show{transform:none;opacity:1;pointer-events:auto}
+.ph{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.ph h2{font-size:15px;flex:1}
+.addr{flex:2;background:var(--panel2);border-radius:20px;padding:7px 12px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;cursor:pointer}
+.ib:hover{background:var(--panel2)}.ib svg{width:17px;height:17px}
+.pb-body.yt{padding:0;overflow:hidden}
+.pb-body{flex:1;overflow-y:auto;padding:14px;scrollbar-width:thin}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
+.chip{background:var(--panel2);padding:6px 12px;border-radius:9px;font-size:12px;white-space:nowrap;cursor:pointer}
+.chip:first-child{background:var(--text);color:var(--panel)}
+.vid{margin-bottom:18px;cursor:pointer}
+.thumb{aspect-ratio:16/9;border-radius:14px;position:relative;overflow:hidden}
+.thumb b{position:absolute;right:7px;bottom:7px;background:#000b;color:#fff;font-size:11px;padding:2px 6px;border-radius:5px}
+.vm{display:flex;gap:10px;margin-top:9px}
+.av{width:34px;height:34px;border-radius:50%;flex:none}
+.vt{font-size:13.5px;font-weight:600;line-height:1.3}
+.vs{font-size:12px;color:var(--muted);margin-top:3px}
+.shorts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.short{aspect-ratio:9/16;border-radius:14px;position:relative;overflow:hidden}
+.short span{position:absolute;left:8px;right:8px;bottom:8px;font-size:11.5px;font-weight:600;text-shadow:0 1px 3px #000;color:#fff}
+.row{display:flex;gap:12px;align-items:center;padding:8px 0}
+.row .thumb{width:130px;flex:none;border-radius:10px}
+.set{display:flex;align-items:center;gap:12px;background:var(--card);padding:14px;border-radius:14px;margin-bottom:10px;font-size:14px}
+.set small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.set .grow{flex:1}
+.tog{width:38px;height:22px;border-radius:22px;background:#555;position:relative;transition:.2s;cursor:pointer;flex:none}
+.tog::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}
+.tog.on{background:var(--accent)}.tog.on::after{left:19px}
+.big{text-align:center;padding:26px 10px;background:var(--card);border-radius:18px;margin-bottom:12px}
+.big .n{font-size:44px;font-weight:800;color:var(--accent)}
+.big p{color:var(--muted);font-size:13px;margin-top:4px}
+.tg{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.sw{aspect-ratio:1;border-radius:16px;cursor:pointer;border:3px solid transparent;outline:1px solid var(--line);display:grid;place-items:end center;font-size:10px;padding-bottom:5px;color:#fff;text-shadow:0 1px 2px #000}
+.sw.sel{border-color:var(--text)}
+.note{font-size:11.5px;color:var(--muted);text-align:center;padding:6px 0 2px}
+
+/* PLAYER */
+#player{position:fixed;right:30px;bottom:30px;z-index:20;width:430px;max-width:calc(100vw - 20px);height:136px;border-radius:70px;display:none;align-items:center;gap:14px;padding:12px 24px 12px 12px;
+  background:linear-gradient(180deg,#f1d5d3,#d9b1b1);box-shadow:0 25px 50px #000b, inset 0 2px 0 #fff9, inset 0 -3px 6px #0003;cursor:grab;touch-action:none;
+  transform:translateY(220px) scale(.8);opacity:0;pointer-events:none;transition:transform .5s cubic-bezier(.2,.9,.3,1.15),opacity .3s,background .4s}
+#player.show{transform:none;opacity:1;pointer-events:auto}
+.disc{width:108px;height:108px;border-radius:50%;flex:none;position:relative;box-shadow:0 4px 10px #0007, inset 0 0 0 3px #333;background:repeating-radial-gradient(circle at center,#111 0 2px,#1b1b1b 3px 4px)}
+.disc .spin{position:absolute;inset:0;border-radius:50%;animation:spin 3.2s linear infinite;animation-play-state:paused;background:conic-gradient(from 0deg,#fff0 0 20%,#fff2 25%,#fff0 30% 70%,#fff2 75%,#fff0 80%)}
+#player.playing .spin,#player.playing .lab{animation-play-state:running}
+.lab{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px;border-radius:50%;background:var(--accent);display:grid;place-items:center;transition:background .3s;animation:spin 3.2s linear infinite;animation-play-state:paused}
+.lab::after{content:"";width:6px;height:6px;border-radius:50%;background:#111}
+@keyframes spin{to{transform:rotate(360deg)}}
+.arm{position:absolute;left:78px;top:-4px;width:70px;height:6px;pointer-events:none;transform-origin:10px 3px;transform:rotate(18deg);transition:transform .6s}
+#player.playing .arm{transform:rotate(36deg)}
+.arm::before{content:"";position:absolute;left:0;top:0;width:60px;height:4px;background:linear-gradient(#ddd,#888);border-radius:4px;box-shadow:0 2px 3px #0005}
+.arm::after{content:"";position:absolute;left:-6px;top:-6px;width:18px;height:18px;border-radius:50%;background:radial-gradient(#eee,#888);box-shadow:0 2px 4px #0006}
+.info{flex:1;min-width:0;color:#2a2020}
+.ttl{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:12px;opacity:.65;margin-bottom:8px}
+.ctrls{display:flex;align-items:center;gap:8px}
+.pb{width:36px;height:36px;border-radius:50%;border:none;background:linear-gradient(#b9b9bd,#8d8d92);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 3px 5px #0004, inset 0 1px 0 #fff8}
+.pb:active{transform:scale(.92)}
+.pb svg{fill:currentColor;stroke:none;width:15px;height:15px}
+.pb.main{width:44px;height:44px;background:var(--accent)}
+.bar{margin-top:9px;height:5px;border-radius:5px;background:#0003;position:relative;cursor:pointer;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:30%;background:var(--accent)}
+.time{font-size:11px;margin-top:5px;font-weight:600;opacity:.75;display:flex;justify-content:space-between}
+.side-actions{display:flex;flex-direction:column;gap:8px;flex:none}
+.mini-btn{width:28px;height:28px;border-radius:50%;background:#0002;color:#2a2020;display:grid;place-items:center;cursor:pointer;border:none}
+.mini-btn svg{width:14px;height:14px}
+#player.dark{background:linear-gradient(180deg,#3d3d3f,#262628)}
+#player.dark .info{color:#eee}#player.dark .mini-btn{background:#fff2;color:#eee}
+#player.dark .pb:not(.main){background:linear-gradient(#5c5c60,#3d3d41)}#player.dark .bar{background:#fff2}
+#player.light{background:linear-gradient(180deg,#fafafa,#d8d8da)}
+@media(max-width:560px){#page{width:calc(100vw - 100px)}#player{height:120px}.disc{width:90px;height:90px}.arm{display:none}}
+</style>
+</head>
+<body data-theme="dark">
+<div class="hint"><b>Tube Dock</b> önizleme<br>Rayın üstündeki kırmızı ikona bas → ikonlar aşağı doğru açılır.<br>Bir ikona bas → sayfa yanında açılır. İkona basılı tutup sürükleyerek taşı.</div>
+
+<div id="dock">
+  <div id="rail">
+    <div id="fab"><div class="logo"></div><span class="badge"></span></div>
+    <div id="drop">
+      <div class="sep"></div>
+      <div class="ri active" data-p="home" data-tip="Ana Sayfa"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></div>
+      <div class="ri" data-p="explore" data-tip="Keşfet"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></div>
+      <div class="ri" data-p="shorts" data-tip="Shorts"><svg viewBox="0 0 24 24"><path d="M13 3L5 13h6l-1 8 8-10h-6z"/></svg></div>
+      <div class="ri" data-p="subs" data-tip="Abonelikler"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M7 4h10M10 12.5v4l4-2z"/></svg></div>
+      <div class="sep"></div>
+      <div class="ri" data-p="library" data-tip="Kitaplık"><svg viewBox="0 0 24 24"><path d="M5 9h14l-1 10H6zM7 5h10M9 2h6"/></svg></div>
+      <div class="ri" data-p="history" data-tip="Geçmiş"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4M12 8v4l3 2"/></svg></div>
+      <div class="ri" data-p="later" data-tip="Sonra izle"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+      <div class="sep"></div>
+      <div class="ri" data-p="ads" data-tip="Reklam Kalkanı"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span class="dot"></span></div>
+      <div class="ri" data-p="themes" data-tip="Temalar"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2-.6-1.2 0-2.5 1.5-2.5H17a4 4 0 0 0 4-4c0-5-4-9.5-9-9.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg></div>
+      <div class="ri" id="bgBtn" data-tip="Arka plana al"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+      <div class="ri" data-p="settings" data-tip="Ayarlar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14 3h-4l-.6 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2L10 21h4l.6-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/></svg></div>
+    </div>
+  </div>
+
+  <div id="page">
+    <div class="ph">
+      <h2 id="pt">Ana Sayfa</h2>
+      <div class="addr" id="addr">youtube.com</div>
+      <div class="ib" id="pclose"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></div>
+    </div>
+    <div class="pb-body" id="pbody"></div>
+  </div>
+</div>
+
+<div id="player">
+  <div class="disc"><div class="spin"></div><div class="lab"></div><div class="arm"></div></div>
+  <div class="info">
+    <div class="ttl">Queen - Hammer to Fall</div>
+    <div class="sub">Arka planda oynatılıyor</div>
+    <div class="ctrls">
+      <button class="pb"><svg viewBox="0 0 24 24"><path d="M11 6v12L3 12zM21 6v12l-8-6z"/></svg></button>
+      <button class="pb main" id="pp"><svg viewBox="0 0 24 24" id="ppIcon"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button>
+      <button class="pb"><svg viewBox="0 0 24 24"><path d="M13 6v12l8-6zM3 6v12l8-6z"/></svg></button>
+      <button class="pb"><svg viewBox="0 0 24 24"><path d="M4 6h2v2H4zM9 6h11v2H9zM4 11h2v2H4zM9 11h11v2H9zM4 16h2v2H4zM9 16h11v2H9z"/></svg></button>
+    </div>
+    <div class="bar" id="bar"><i id="fill"></i></div>
+    <div class="time"><span id="cur">1:45</span><span>4:28</span></div>
+  </div>
+  <div class="side-actions">
+    <button class="mini-btn" id="skin"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+    <button class="mini-btn" id="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const dock=$('#dock'),rail=$('#rail'),page=$('#page');
+
+/* sürükle (tık ile ayır) */
+function drag(handle,el,onclick){
+  let sx,sy,ox,oy,moved=false,down=false;
+  handle.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;down=true;moved=false;sx=e.clientX;sy=e.clientY;const r=el.getBoundingClientRect();ox=r.left;oy=r.top;handle.setPointerCapture(e.pointerId)});
+  handle.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>5)moved=true;
+    if(moved){el.style.left=Math.max(0,Math.min(innerWidth-80,ox+dx))+'px';el.style.top=Math.max(0,Math.min(innerHeight-70,oy+dy))+'px';el.style.right='auto';el.style.bottom='auto';window.syncPanel&&syncPanel()}});
+  handle.addEventListener('pointerup',()=>{down=false;if(!moved&&onclick)onclick()});
+}
+drag($('#fab'),dock,()=>{rail.classList.toggle('open');if(!rail.classList.contains('open'))page.classList.remove('show');syncPanel()});
+drag($('#player'),$('#player'));
+
+/* sahte içerik */
+const G=['linear-gradient(135deg,#ff7a18,#af002d)','linear-gradient(135deg,#00c6ff,#0072ff)','linear-gradient(135deg,#7f00ff,#e100ff)','linear-gradient(135deg,#11998e,#38ef7d)','linear-gradient(135deg,#f7971e,#ffd200)','linear-gradient(135deg,#434343,#000)'];
+const vids=[['Lo-fi çalışma müzikleri 3 saat','Chill Beats','1,2 Mn · 2 gün önce','3:02:11'],['Yeni telefon kutu açılışı','TeknoLab','480 B · 5 saat önce','12:40'],['İstanbul sokak lezzetleri','Gezgin','2,4 Mn · 1 hafta önce','18:05'],['10 dakikada gitar dersi','Müzik Atölyesi','90 B · 3 gün önce','10:12'],['Canlı yayın: gece sohbeti','Gece Kuşu','12 B izliyor','CANLI']];
+const vid=(v,i)=>`<div class="vid"><div class="thumb" style="background:${G[i%6]}"><b>${v[3]}</b></div><div class="vm"><div class="av" style="background:${G[(i+2)%6]}"></div><div><div class="vt">${v[0]}</div><div class="vs">${v[1]} · ${v[2]}</div></div></div></div>`;
+const row=(v,i)=>`<div class="row"><div class="thumb" style="background:${G[i%6]}"><b>${v[3]}</b></div><div><div class="vt">${v[0]}</div><div class="vs">${v[1]}</div></div></div>`;
+const chips='<div class="chips"><div class="chip">Tümü</div><div class="chip">Müzik</div><div class="chip">Oyun</div><div class="chip">Canlı</div><div class="chip">Teknoloji</div></div>';
+const note='<div class="note">Gerçek uygulamada burada youtube.com sayfası açılır.</div>';
+const pages={
+ home:['Ana Sayfa','youtube.com',()=>chips+vids.map(vid).join('')+note,'https://m.youtube.com/'],
+ explore:['Keşfet','youtube.com/feed/explore',()=>chips+vids.slice().reverse().map(vid).join('')+note,'https://m.youtube.com/feed/explore'],
+ shorts:['Shorts','youtube.com/shorts',()=>'<div class="shorts">'+[...Array(6)].map((_,i)=>`<div class="short" style="background:${G[i]}"><span>Kısa video ${i+1}</span></div>`).join('')+'</div>'+note,'https://m.youtube.com/shorts'],
+ subs:['Abonelikler','youtube.com/feed/subscriptions',()=>vids.map(vid).join('')+note,'https://m.youtube.com/feed/subscriptions'],
+ library:['Kitaplık','youtube.com/feed/library',()=>vids.slice(0,3).map(row).join('')+note,'https://m.youtube.com/feed/library'],
+ history:['Geçmiş','youtube.com/feed/history',()=>vids.map(row).join('')+note,'https://m.youtube.com/feed/history'],
+ later:['Sonra izle','youtube.com/playlist?list=WL',()=>vids.slice(1,4).map(row).join('')+note,'https://m.youtube.com/playlist?list=WL'],
+ ads:['Reklam Kalkanı','tubedock://reklam',()=>`<div class="big"><div class="n" id="adBig">${ads}</div><p>Bu oturumda engellenen reklam</p></div>
+   <div class="set"><div class="grow">Reklam Kalkanı<small>Video ve afiş reklamlarını engelle</small></div><div class="tog ${adOn?'on':''}" id="t1"></div></div>
+   <div class="set"><div class="grow">Reklamları otomatik atla<small>Atlanabilir reklamlarda otomatik bas</small></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
+   <div class="set"><div class="grow">Önerilen kartları gizle<small>Sponsorlu öneri şeritlerini kaldır</small></div><div class="tog" onclick="this.classList.toggle('on')"></div></div>`],
+ themes:['Temalar','tubedock://tema',()=>`<div class="tg">${[['dark','#111','Koyu'],['light','#eee','Açık'],['blue','#3d8bff','Mavi'],['green','#35d46a','Yeşil'],['rose','#ff5c8a','Gül']].map(t=>`<div class="sw ${document.body.dataset.theme==t[0]?'sel':''}" data-t="${t[0]}" style="background:${t[1]};${t[0]=='light'?'color:#222;text-shadow:none':''}">${t[2]}</div>`).join('')}</div>
+   <div class="set" style="margin-top:16px"><div class="grow">Oynatıcı görünümü<small>Plak, koyu veya açık</small></div></div>`],
+ settings:['Ayarlar','tubedock://ayarlar',()=>`<div class="set"><div class="grow">Başlangıçta aç<small>Bilgisayar açılınca dock görünsün</small></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
+   <div class="set"><div class="grow">Her zaman üstte<small>Diğer pencerelerin önünde kalsın</small></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
+   <div class="set"><div class="grow">Arka plan oynatıcı<small>Pencere kapanınca ses devam etsin</small></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
+   <div class="set"><div class="grow">Kısayol<small>Ctrl + Shift + Y</small></div></div>`]
+};
+let cur='home';
+function isY(){const p=pages[cur];return !!(p&&p[3]&&window.Android)}
+function syncPanel(){
+  if(!window.Android)return;
+  if(page.classList.contains('show')&&isY()){const r=$('#pbody').getBoundingClientRect();Android.panel(r.left,r.top,r.width,r.height,true)}
+  else Android.panel(0,0,1,1,false)}
+function openPage(k){
+  cur=k;const p=pages[k];$('#pt').textContent=p[0];$('#addr').textContent=p[1];
+  const y=isY();$('#pbody').classList.toggle('yt',y);$('#pbody').innerHTML=y?'':p[2]();$('#pbody').scrollTop=0;
+  page.classList.add('show');$$('.ri[data-p]').forEach(r=>r.classList.toggle('active',r.dataset.p==k));
+  if(y)Android.nav(p[3]);syncPanel();setTimeout(syncPanel,350);bind()}
+function bind(){
+  const t=$('#t1');if(t)t.onclick=()=>{adOn=!adOn;t.classList.toggle('on',adOn);document.body.classList.toggle('noads-off',!adOn);window.Android&&Android.ads(adOn)};
+  $$('#pbody .sw').forEach(s=>s.onclick=()=>{document.body.dataset.theme=s.dataset.t;$$('#pbody .sw').forEach(x=>x.classList.toggle('sel',x==s))})}
+$$('.ri[data-p]').forEach(r=>r.onclick=()=>openPage(r.dataset.p));
+$('#pclose').onclick=()=>{page.classList.remove('show');$$('.ri').forEach(r=>r.classList.remove('active'));syncPanel()};
+
+/* reklam */
+let ads=0,adOn=true;
+window.__ad=n=>{ads=n;const b=$('#adBig');if(b)b.textContent=ads};
+if(!window.Android)setInterval(()=>{if(adOn&&Math.random()<.6){ads++;const b=$('#adBig');if(b)b.textContent=ads}},1500);
+
+/* oynatıcı */
+const pl=$('#player');let playing=true,t=105,total=268;
+$('#bgBtn').onclick=()=>{page.classList.remove('show');$$('.ri').forEach(r=>r.classList.remove('active'));syncPanel();pl.style.display='flex';pl.classList.add('playing');requestAnimationFrame(()=>requestAnimationFrame(()=>pl.classList.add('show')))};
+$('#close').onclick=()=>{pl.classList.remove('show');setTimeout(()=>pl.style.display='none',400)};
+$('#pp').onclick=()=>{if(window.Android){Android.media('toggle');return}playing=!playing;pl.classList.toggle('playing',playing);$('#ppIcon').innerHTML=playing?'<path d="M7 5h3v14H7zM14 5h3v14h-3z"/>':'<path d="M7 4l13 8-13 8z"/>'};
+const skins=['','dark','light'];let si=0;
+$('#skin').onclick=()=>{pl.classList.remove('dark','light');si=(si+1)%3;if(skins[si])pl.classList.add(skins[si])};
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+if(!window.Android)setInterval(()=>{if(playing){t=(t+1)%total;$('#cur').textContent=fmt(t);$('#fill').style.width=(t/total*100)+'%'}},1000);
+$('#bar').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();const f=(e.clientX-r.left)/r.width;if(window.Android)Android.media('seek:'+f);else t=f*total};
+const bs=$$('.ctrls .pb');bs[0].onclick=()=>window.Android&&Android.media('prev');bs[2].onclick=()=>window.Android&&Android.media('next');
+window.__media=(title,c,d,pl2)=>{if(title)$('.ttl').textContent=title;total=d||0;$('#cur').textContent=fmt(c||0);$('.time span:last-child').textContent=fmt(d||0);
+  $('#fill').style.width=(d?c/d*100:0)+'%';playing=!!pl2;pl.classList.toggle('playing',playing);
+  $('#ppIcon').innerHTML=playing?'<path d="M7 5h3v14H7zM14 5h3v14h-3z"/>':'<path d="M7 4l13 8-13 8z"/>'};
+window.addEventListener('resize',syncPanel);
+
+/* önizleme başlangıcı: açık gelsin */
+if(window.Android)document.querySelector('.hint').style.display='none';rail.classList.add('open');openPage('home');
+</script>
+</body>
+</html>

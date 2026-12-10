@@ -1,0 +1,47 @@
+name: Tube Dock APK
+
+on:
+  push:
+    branches: [tubedock]
+    paths: ['tubedock/**', '.github/workflows/tubedock.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tubedock
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        run: gradle --no-daemon --stacktrace assembleRelease
+
+      - name: Prepare APK
+        run: cp app/build/outputs/apk/release/app-release.apk TubeDock.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TubeDock-apk
+          path: tubedock/TubeDock.apk
+
+      # Ayrı bir etiket kullanılır: NOVA Hub'ın "latest" sürümüne dokunmaz.
+      - name: Publish pre-release (tubedock-latest)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete tubedock-latest -y --cleanup-tag || true
+          gh release create tubedock-latest TubeDock.apk --prerelease --title "Tube Dock (latest)" --notes "Dal: tubedock - ${{ github.sha }}" --target "${{ github.sha }}"
