@@ -287,6 +287,20 @@
   .bio{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px}
   .bio.go{animation:bp .8s ease infinite}@keyframes bp{50%{opacity:.5}}
 
+  /* ===== ARKA PLAN RESMİ ===== */
+  .pill.bgs{background:linear-gradient(var(--vs),var(--vs)),var(--bgs) center/cover no-repeat,
+    radial-gradient(120% 36% at 0% 0%,color-mix(in srgb,var(--accent) 17%,transparent),transparent 64%),
+    linear-gradient(180deg,color-mix(in srgb,var(--g2) 62%,var(--base)),var(--base) 92%)}
+  .menu.bgm,.panel.bgm{background:linear-gradient(var(--vm),var(--vm)),var(--bgm) center/cover no-repeat,
+    radial-gradient(120% 36% at 0% 0%,color-mix(in srgb,var(--accent) 17%,transparent),transparent 64%),
+    linear-gradient(180deg,color-mix(in srgb,var(--g2) 62%,var(--base)),var(--base) 92%)}
+  .bgset{display:flex;gap:12px;align-items:center;margin-top:8px}
+  .bgset .th2{width:64px;height:84px;border-radius:16px;flex:none;background:var(--chip) center/cover no-repeat;border:1px solid var(--glass-b);display:grid;place-items:center;color:var(--muted);font-size:11px}
+  #sheet.peek{background:transparent!important;backdrop-filter:none!important}
+  #sheet.peek .sh{opacity:.12;transition:opacity .12s}
+  .bgset .col{flex:1;display:flex;flex-direction:column;gap:8px}
+  .bgset .row2{display:flex;gap:8px}.bgset .row2 .btn{padding:11px 8px;font-size:13px}
+
   /* ===== YÜZEN (APK) MODU ===== */
   html.ov,body.ov{background:transparent!important}
   body.ovc .orb{left:12px!important;top:12px!important;transition:none!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 75%,#fff),0 2px 6px rgba(0,0,0,.35)!important}
@@ -520,6 +534,12 @@ function applyTheme(){
   const lum=.2126*f(n>>16&255)+.7152*f(n>>8&255)+.0722*f(n&255);
   r.setProperty('--on', lum>.32?'#0b1220':'#fff');
   r.setProperty('--orbo', S.orbA??1); r.setProperty('--orbi', S.orbIdle??.35);
+  const rgb=(n=>[n>>16&255,n>>8&255,n&255])(parseInt(t[4].slice(1),16));
+  for(const [k,key,cls,el] of [['s','bgSide','bgs','#pill'],['m','bgMenu','bgm','#menu,#panel']]){
+    const b=S[key]||{}, on=!!(b.on&&b.img); const a=Math.min(1,Math.max(.1,b.a??.6));
+    r.setProperty('--bg'+k, on?`url("${b.img}")`:'none'); r.setProperty('--v'+k,`rgba(${rgb[0]},${rgb[1]},${rgb[2]},${(1-a).toFixed(2)})`);
+    document.querySelectorAll(el).forEach(e=>e.classList.toggle(cls,on));
+  }
   document.body.classList.toggle('right', S.side==='right');
 }
 function layout(){
@@ -994,7 +1014,10 @@ const HR=(id,cur)=>`<select class="inp" id="${id}">${Array.from({length:24},(_,i
 const TSEL=(id,cur)=>`<select class="inp" id="${id}">${THEMES.map((t,i)=>`<option value="${i}" ${i===cur?'selected':''}>${t[0]}</option>`).join('')}</select>`;
 function settings2HTML(){
   const a=S.auto||{on:0,day:S.theme,night:25,from:7,to:19}, bk=S.bk||{};
-  return `<label class="lb">Hazır simgeler</label>
+  return `<label class="lb">Arka plan resmi</label>
+    ${bgBlock('bgSide','Sidebar (ince çubuk)')}
+    ${bgBlock('bgMenu','Menü ve sayfalar')}
+    <label class="lb">Hazır simgeler</label>
     <div class="presets" id="pr"><button data-p="-1" class="${!S.orbImg?'on':''}"><img src="${TIGER}" alt=""></button>${PRESETS.map((p,i)=>{ const u=presetURI(p); return `<button data-p="${i}" class="${S.orbImg===u?'on':''}"><img src="${u}" alt=""></button>`; }).join('')}</div>
     <label class="lb">Simge boyutu</label>${segH('os_s',[[0.72,'Küçük'],[0.86,'Orta'],[1,'Normal']],S.orbSize??1)}
     <label class="lb">Otomatik tema (gündüz / gece)</label>${segH('at_on',[[0,'Kapalı'],[1,'Açık']],a.on?1:0)}
@@ -1014,7 +1037,32 @@ function settings2HTML(){
     <p class="hint" id="bk_info">${bk.last?'Son yedek: '+ago(bk.last)+' önce. ':'Henüz yedek yok. '}Yedek İndirilenler/NOVA klasörüne yazılır; uygulamayı silsen bile kalır.</p>
     ${OV?'':`<div class="row"><button class="btn" id="s_shr">↗ Paylaş menüsünü dene (önizleme)</button></div>`}`;
 }
+const thBg=k=>{ const b=S[k]||{}, v=k==='bgSide'?'--vs':'--vm'; return b.img?`background-color:var(--base);background-image:linear-gradient(var(${v}),var(${v})),url('${b.img}')`:''; };
+function bgBlock(key,title){
+  const b=S[key]||{}, k=key;
+  return `<div class="gh" style="margin:10px 2px 6px">${title}</div>${segH(k+'_on',[[0,'Kapalı'],[1,'Açık']],b.on&&b.img?1:0)}
+   <div class="bgset"><div class="th2" id="${k}_th" style="${thBg(k)}">${b.img?'':'Resim yok'}</div>
+   <div class="col"><div class="row2"><button class="btn" id="${k}_pk">${ico('image')} Galeriden</button><button class="btn" id="${k}_rm">${ico('trash')}</button></div>
+   <label class="lb" style="margin:2px 0 0">Görünürlük <span id="${k}_av">${Math.round((b.a??.6)*100)}%</span></label><input type="range" id="${k}_a" min="10" max="100" value="${Math.round((b.a??.6)*100)}"></div></div>`;
+}
+function refreshBg(){
+  for(const k of ['bgSide','bgMenu']){ const b=S[k]||{}, th=$('#'+k+'_th'); if(!th) continue;
+    th.style.cssText=thBg(k); th.textContent=b.img?'':'Resim yok';
+    const sg=$('#'+k+'_on'); if(sg) sg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',(x.dataset.v==='1')===!!(b.on&&b.img))); }
+}
+function bindBg(r){
+  for(const k of ['bgSide','bgMenu']){
+    segBind(r,k+'_on',v=>{ S[k]=S[k]||{a:.6}; if(+v&&!S[k].img){ S[k].on=false; refreshBg(); return pickImage(k); } S[k].on=!!+v; render(); });
+    $('#'+k+'_pk',r).onclick=()=>pickImage(k);
+    $('#'+k+'_rm',r).onclick=()=>{ S[k]={a:S[k]?.a??.6}; render(); refreshBg(); toast('Arka plan kaldırıldı'); };
+    $('#'+k+'_a',r).oninput=e=>{ S[k]=S[k]||{}; S[k].a=e.target.value/100; $('#'+k+'_av',r).textContent=e.target.value+'%'; applyTheme(); save(); refreshBg(); };
+    const rg=$('#'+k+'_a',r), sh=$('#sheet');
+    rg.addEventListener('pointerdown',()=>{ if(k==='bgSide'){ if(!ui.rail) setRail(true); } else if(!ui.menu&&!ui.panel){ ui.menu=true; renderMenu(); apply(); } sh.classList.add('peek'); });
+    ['pointerup','pointercancel','change'].forEach(ev=>rg.addEventListener(ev,()=>sh.classList.remove('peek')));
+  }
+}
 function bindSettings2(r){
+  bindBg(r);
   $('#pr',r).onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const i=+b.dataset.p;
     if(i<0) delete S.orbImg; else S.orbImg=presetURI(PRESETS[i]);
     $('#pr',r).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); $('#os_img',r).src=S.orbImg||TIGER; render(); };
@@ -1086,13 +1134,22 @@ function cropToOrb(src){
     S.orbImg=c.toDataURL('image/jpeg',.88); const p=$('#os_img'); if(p) p.src=S.orbImg; render(); toast('Simge değişti ✓'); };
   im.src=src;
 }
-function pickOrbImage(){
+function pickImage(t){
+  ui.imgT=t||'orb';
   if(OV&&Android.pickImage){ Android.pickImage(); return; }
   const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*';
-  inp.onchange=()=>{ const f=inp.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>cropToOrb(rd.result); rd.readAsDataURL(f); };
+  inp.onchange=()=>{ const f=inp.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>window.__imgPicked(rd.result); rd.readAsDataURL(f); };
   inp.click();
 }
-window.__imgPicked=d=>{ if(d) cropToOrb(d); };
+const pickOrbImage=()=>pickImage('orb');
+function fitBg(src,key){
+  const im=new Image();
+  im.onload=()=>{ const m=Math.min(1,720/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*m); c.height=Math.round(im.height*m);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    const b=S[key]=S[key]||{a:.6}; b.img=c.toDataURL('image/jpeg',.8); b.on=true; render(); refreshBg(); toast('Arka plan eklendi ✓'); };
+  im.src=src;
+}
+window.__imgPicked=d=>{ if(!d) return; const t=ui.imgT||'orb'; if(t==='orb') cropToOrb(d); else fitBg(d,t); };
 function apply(){ setTimeout(wake,0);
   $('#pill').classList.toggle('on',ui.rail); $('#orb').classList.toggle('on',ui.rail);
   $('#menu').classList.toggle('on',ui.menu); $('#panel').classList.toggle('on',ui.panel);
