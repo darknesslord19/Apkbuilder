@@ -366,6 +366,54 @@
   .wrc button{padding:8px 12px;border-radius:11px;border:0;background:var(--chip);font-weight:700;font-size:12.5px;cursor:pointer;display:flex;align-items:center;gap:6px}
   .wrc svg{width:13px;height:13px;color:var(--muted)}
 
+  /* ===== AÇILIŞ ANİMASYONLARI ===== */
+  .pill{transform:translate(calc(var(--sx,1)*var(--px,0px)),calc(var(--sy,1)*var(--py,0px))) scale(var(--psx,1),var(--psy,.1)) rotate(var(--pr,0deg));clip-path:var(--pc,none);filter:var(--pf,none);
+    transition:transform calc(var(--pd,.34s)*var(--spd,1)) var(--pe,cubic-bezier(.2,.9,.2,1)),opacity .25s,clip-path calc(var(--pd,.34s)*var(--spd,1)) ease,filter calc(var(--pd,.34s)*var(--spd,1)) ease}
+  .pill.up{--sy:-1;clip-path:var(--pcu,var(--pc,none))}
+  body.right{--sx:-1}
+  .pill.on{transform:none;clip-path:var(--pc1,none);filter:none}
+  .pill .ib,.pill.up .ib{opacity:0;transform:translate(calc(var(--sx,1)*var(--ix,0px)),calc(var(--sy,1)*var(--iy,-14px))) scale(var(--is,.7)) rotate(var(--ir,0deg));
+    transition:opacity .25s,transform calc(var(--id2,.32s)*var(--spd,1)) var(--ie,cubic-bezier(.2,.9,.2,1)),background .2s,box-shadow .2s;transition-delay:calc(var(--d)*var(--st2,32ms)*var(--spd,1))}
+  .pill.on .ib{opacity:1;transform:none}
+  body[data-anim="2"]{--pc:inset(0 0 100% 0);--pcu:inset(100% 0 0 0);--pc1:inset(0 0 0 0);--psy:1;--iy:0px;--is:1;--pd:.5s}
+  body[data-anim="3"]{--psy:.2;--pe:cubic-bezier(.34,1.7,.5,1);--pd:.55s;--ie:cubic-bezier(.34,1.8,.5,1)}
+  body[data-anim="4"]{--psy:.6;--ix:-44px;--iy:0px;--is:.8;--st2:48ms}
+  body[data-anim="5"]{--iy:-28px;--is:.4;--st2:58ms;--ie:cubic-bezier(.3,1.6,.5,1)}
+  body[data-anim="6"]{--psy:1;--iy:0px;--is:1;--pd:.45s}
+  body[data-anim="7"]{--iy:-64px;--is:.5;--ie:cubic-bezier(.3,2,.5,.9);--id2:.5s;--st2:42ms}
+  body[data-anim="8"]{--ir:-100deg;--is:.3;--iy:0px;--psy:.5;--st2:40ms}
+  body[data-anim="9"]{--psx:.2;--psy:.2;--is:.3;--iy:0px;--pd:.45s}
+  body[data-anim="10"]{--px:-72px;--psy:1;--ix:-24px;--iy:0px;--is:.9;--pd:.45s}
+  body[data-anim="11"]{--psy:.05;--iy:-120px;--is:.2;--st2:22ms;--pd:.5s}
+  body[data-anim="12"]{--pf:blur(14px);--psy:1;--iy:0px;--is:.9;--pd:.5s}
+  body[data-anim="13"]{--psx:.3;--psy:.3;--is:0;--iy:0px;--ie:cubic-bezier(.2,2.2,.4,1);--st2:40ms;--id2:.5s}
+  body[data-anim="14"]{--ir:360deg;--is:.1;--iy:-30px;--id2:.7s;--st2:50ms}
+  body[data-anim="15"]{--pr:-7deg;--psy:.2;--ir:-24deg;--ie:cubic-bezier(.3,1.9,.5,1);--pe:cubic-bezier(.3,1.8,.5,1);--pd:.55s}
+  body[data-anim="16"]{--pf:brightness(2.6) saturate(2);--psy:1;--is:1.6;--iy:0px;--pd:.5s}
+  body[data-anim="17"]{--py:-150px;--psy:1;--pe:cubic-bezier(.2,1.4,.3,1);--pd:.5s;--iy:-36px}
+  body[data-anim="18"]{--ix:72px;--iy:0px;--is:.6;--st2:36ms;--psy:.7}
+  body[data-anim="19"]{--pr:4deg;--ir:28deg;--iy:-20px;--is:.6;--psy:.4}
+  body[data-anim="20"]{--pd:.95s;--pe:cubic-bezier(.16,1,.3,1);--id2:.85s;--st2:72ms;--iy:-26px;--is:.85;--psy:.02}
+  /* ===== ÇEKMECELİ AYARLAR ===== */
+  input[type=range]{touch-action:pan-y}
+  .acc{border-radius:18px;background:rgba(255,255,255,.045);border:1px solid var(--glass-b);margin-bottom:10px;overflow:hidden}
+  html.light .acc{background:rgba(20,35,70,.04)}
+  .acch{display:flex;align-items:center;gap:12px;width:100%;padding:14px 14px;border:0;background:none;font-weight:800;font-size:15px;cursor:pointer;text-align:left;color:inherit}
+  .acch>svg.i{width:20px;height:20px;flex:none;color:var(--accent)}
+  .acch span{flex:1}
+  .acch .cv{width:18px;height:18px;transition:transform .25s;color:var(--muted)}
+  .acc.open .acch .cv{transform:rotate(180deg)}
+  .acc.open{border-color:color-mix(in srgb,var(--accent) 55%,var(--glass-b))}
+  .accb{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}
+  .acc.open .accb{grid-template-rows:1fr}
+  .acci{overflow:hidden;min-height:0;padding:0 14px}
+  .acc.open .acci{padding:0 14px 14px}
+  .acc:not(.open) .acci *{pointer-events:none}
+  .anims{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+  .anims button{display:flex;align-items:center;gap:9px;padding:11px 12px;border-radius:13px;border:1.5px solid transparent;background:var(--chip);font-weight:700;font-size:13.5px;cursor:pointer;text-align:left}
+  .anims button i{font-style:normal;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:rgba(255,255,255,.1);font-size:11px;flex:none}
+  .anims button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 22%,var(--chip))}
+
   /* ===== YÜZEN (APK) MODU ===== */
   html.ov,body.ov{background:transparent!important}
   body.ovc .orb{left:12px!important;top:12px!important;transition:none!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 75%,#fff),0 2px 6px rgba(0,0,0,.35)!important}
@@ -603,6 +651,7 @@ function applyTheme(){
   if(typeof applyEdge==='function'&&typeof ui!=='undefined'&&$('#edge')) applyEdge();
   const t = THEMES[curTheme()]||THEMES[0], r=document.documentElement.style;
   r.setProperty('--os', S.orbSize??1);
+  r.setProperty('--spd', S.animSpd??1); document.body.dataset.anim=S.anim||1;
   r.setProperty('--accent',t[1]); r.setProperty('--g1',t[2]); r.setProperty('--g2',t[3]); r.setProperty('--base',t[4]);
   $('meta[name=theme-color]').content = t[4];
   document.documentElement.classList.toggle('light', t[5]==='L');
@@ -1170,37 +1219,45 @@ const TSEL=(id,cur)=>`<select class="inp" id="${id}">${THEMES.map((t,i)=>`<optio
 function settings2HTML(){
   const a=S.auto||{on:0,day:S.theme,night:25,from:7,to:19}, bk=S.bk||{};
   const batt=OV&&Android.batteryOk?Android.batteryOk():true;
-  return `${OV?`<label class="lb">Arka planda çalışma</label>
+  return `${OV?`<!--G|run|Arka planda çalışma|bell--><label class="lb" style="margin-top:6px">Arka planda çalışma</label>
     <div class="wst ${batt?'ok':''}" style="margin:0 0 8px">${ico(batt?'check':'bell')}<span>${batt?'Pil kısıtlaması kaldırıldı':'Pil kısıtlaması açık · sistem kapatabilir'}</span></div>
     <div class="row t0"><button class="btn" id="rn_b">${ico('zap')} Pil kısıtlaması</button><button class="btn" id="rn_a">${ico('clock')} Otomatik başlat</button></div>
     <div class="row"><button class="btn" id="rn_h">${ico('eyeoff')} Simgeyi gizle</button></div>
     <p class="hint">Xiaomi’de “Otomatik başlat”ı aç, Son uygulamalar ekranında NOVA Hub kartını aşağı çekip 🔒 kilitle (yukarı kaydırmak kapatır). Gizledikten sonra bildirimdeki “Simgeyi göster” ile geri getir.</p>`:''}
-    <label class="lb">Arka plan resmi</label>
+    <!--G|bgi|Arka plan resmi|image-->
     ${bgBlock('bgSide','Sidebar (ince çubuk)')}
     ${bgBlock('bgMenu','Menü ve sayfalar')}
-    <label class="lb">Hazır simgeler</label>
+    <!--G|ico|Simge|image--><label class="lb">Hazır simgeler</label>
     <div class="presets" id="pr"><button data-p="-1" class="${!S.orbImg?'on':''}"><img src="${TIGER}" alt=""></button>${PRESETS.map((p,i)=>{ const u=presetURI(p); return `<button data-p="${i}" class="${S.orbImg===u?'on':''}"><img src="${u}" alt=""></button>`; }).join('')}</div>
     <label class="lb">Simge boyutu</label>${segH('os_s',[[0.72,'Küçük'],[0.86,'Orta'],[1,'Normal']],S.orbSize??1)}
-    <label class="lb">Otomatik tema (gündüz / gece)</label>${segH('at_on',[[0,'Kapalı'],[1,'Açık']],a.on?1:0)}
+    <!--G|thm|Tema ve animasyon|palette--><label class="lb" style="margin-top:6px">Otomatik tema (gündüz / gece)</label>${segH('at_on',[[0,'Kapalı'],[1,'Açık']],a.on?1:0)}
     <div id="at_box" style="${a.on?'':'display:none'}">
       <div class="two" style="margin-top:8px"><div><label class="lb" style="margin-top:4px">Gündüz teması</label>${TSEL('at_d',a.day)}</div><div><label class="lb" style="margin-top:4px">Gece teması</label>${TSEL('at_n',a.night)}</div></div>
       <div class="two"><div><label class="lb">Gündüz başlar</label>${HR('at_f',a.from)}</div><div><label class="lb">Gece başlar</label>${HR('at_t',a.to)}</div></div>
     </div>
-    <label class="lb">Düzen</label>
+    <!--G|ani|Açılış animasyonu|zap-->
+    <label class="lb" style="margin-top:6px">Sidebar açılış efekti (${ANIM_NAMES.length})</label>
+    <div class="anims" id="an_l">${ANIM_NAMES.map((n,i)=>`<button data-i="${i+1}" class="${(S.anim||1)===i+1?'on':''}"><i>${i+1}</i>${n}</button>`).join('')}</div>
+    <label class="lb">Hız</label>${segH('an_s',[[0.6,'Hızlı'],[1,'Normal'],[1.7,'Yavaş']],S.animSpd??1)}
+    <div class="row"><button class="btn" id="an_t">▶ Önizle</button></div>
+    <p class="hint">Efekti seçince sidebar ayar penceresinin arkasında oynar.</p>
+    <!--G|lay|Düzen ve pano|panel--><label class="lb" style="margin-top:6px">Sık kullanılanlar</label>
     ${segH('fv',[[1,'Sık kullanılanlar açık'],[0,'Kapalı']],S.favOff?0:1)}
     <div class="row"><button class="btn" id="s_sort">⇅ Sırala</button><button class="btn" id="s_clip">${ico('clock')} Pano geçmişi</button></div>
     <label class="lb">Pano geçmişi kaydı</label>${segH('cl_on',[[1,'Açık'],[0,'Kapalı']],S.clipOff?0:1)}
-    <label class="lb">Kenardan kaydırarak aç</label>${segH('edge_on',[[0,'Kapalı'],[1,'Açık']],S.edge?1:0)}
+    <!--G|lay|Düzen ve pano|panel--><label class="lb">Kenardan kaydırarak aç</label>${segH('edge_on',[[0,'Kapalı'],[1,'Açık']],S.edge?1:0)}
     <p class="hint" style="margin-top:6px">Açıkken simgenin olduğu ekran kenarından içeri doğru kaydır; hub açılır.</p>
-    <label class="lb">Kasa otomatik kilit süresi</label>${segH('lk_m',[[1,'1 dk'],[3,'3 dk'],[5,'5 dk'],[10,'10 dk'],[30,'30 dk']],S.lockMin||3)}
+    <!--G|vlt|Kasa ve güvenlik|lock--><label class="lb" style="margin-top:6px">Kasa otomatik kilit süresi</label>${segH('lk_m',[[1,'1 dk'],[3,'3 dk'],[5,'5 dk'],[10,'10 dk'],[30,'30 dk']],S.lockMin||3)}
     <p class="hint" style="margin-top:6px">3 yanlış PIN’den sonra bekleme süresi başlar (30 sn → 2 dk → 10 dk).</p>
+    <div class="row t0" style="margin-bottom:4px"><button class="btn" id="s_lock">${ico('lock')} Kasayı şimdi kilitle</button></div>
     <label class="lb">Parmak izi ile kasa</label>${segH('bio_on',[[0,'Kapalı'],[1,'Açık']],S.bio?1:0)}
     <label class="lb">Şifre kopyalanınca panoyu temizle</label>${segH('clr',[[0,'Kapalı'],[15,'15 sn'],[30,'30 sn'],[60,'60 sn']],S.clearSec??30)}
-    <label class="lb">Otomatik yedek</label>${segH('bk_on',[[0,'Kapalı'],[1,'Açık']],bk.on?1:0)}
+    <!--G|bk|Yedek|download--><label class="lb" style="margin-top:6px">Otomatik yedek</label>${segH('bk_on',[[0,'Kapalı'],[1,'Açık']],bk.on?1:0)}
     <div id="bk_box" style="${bk.on?'':'display:none'};margin-top:8px">${segH('bk_d',[[1,'Her gün'],[3,'3 günde'],[7,'Haftalık']],bk.days||1)}</div>
     <div class="row"><button class="btn" id="bk_now">${ico('download')} Şimdi yedekle</button><button class="btn" id="bk_res">${ico('upload')} Dosyadan yükle</button></div>
     <p class="hint" id="bk_info">${bk.last?'Son yedek: '+ago(bk.last)+' önce. ':'Henüz yedek yok. '}Yedek İndirilenler/NOVA klasörüne yazılır; uygulamayı silsen bile kalır.</p>
-    ${OV?'':`<div class="row"><button class="btn" id="s_shr">↗ Paylaş menüsünü dene (önizleme)</button></div>`}`;
+    <!--G|adv|Gelişmiş|zap-->
+    ${OV?'':`<div class="row" style="margin-top:8px"><button class="btn" id="s_shr">↗ Paylaş menüsünü dene (önizleme)</button></div>`}`;
 }
 const thBg=k=>{ const b=S[k]||{}, v=k==='bgSide'?'--vs':'--vm'; return b.img?`background-color:var(--base);background-image:linear-gradient(var(${v}),var(${v})),url('${b.img}')`:''; };
 function bgBlock(key,title){
@@ -1226,8 +1283,17 @@ function bindBg(r){
     ['pointerup','pointercancel','change'].forEach(ev=>rg.addEventListener(ev,()=>sh.classList.remove('peek')));
   }
 }
+function playAnim(r){
+  const sh=$('#sheet'); sh.classList.add('peek'); ui.menu=false; ui.panel=false;
+  ui.rail=false; apply();
+  setTimeout(()=>{ ui.rail=true; apply(); },450);
+  clearTimeout(ui.peekT); ui.peekT=setTimeout(()=>sh.classList.remove('peek'),2600);
+}
 function bindSettings2(r){
   bindBg(r);
+  $('#an_l',r).onclick=e=>{ const b=e.target.closest('button'); if(!b) return; S.anim=+b.dataset.i; r.querySelectorAll('#an_l button').forEach(x=>x.classList.toggle('on',x===b)); applyTheme(); save(); playAnim(r); };
+  segBind(r,'an_s',v=>{ S.animSpd=+v; applyTheme(); save(); playAnim(r); });
+  $('#an_t',r).onclick=()=>playAnim(r);
   if(OV){ $('#rn_b',r).onclick=()=>Android.batteryOpt(); $('#rn_a',r).onclick=()=>Android.autostart();
     $('#rn_h',r).onclick=()=>{ closeSheet(); setRail(false); setTimeout(()=>Android.hideOverlay(),700); toast('Gizlendi · bildirimden geri getir'); }; }
   $('#pr',r).onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const i=+b.dataset.p;
@@ -1250,13 +1316,20 @@ function bindSettings2(r){
   $('#bk_res',r).onclick=restoreFile;
   const sh=$('#s_shr',r); if(sh) sh.onclick=()=>{ closeSheet(); setTimeout(()=>shareSheet('https://www.imdb.com/title/tt0111161 Esaretin Bedeli harika bir film'),150); };
 }
+const ANIM_NAMES=["Damla", "Perde", "Yaylanma", "Merdiven", "Dalga", "Belirme", "Zıplama", "Döner", "Yakınlaş", "Kayan", "Akordeon", "Cam", "Patlama", "Spiral", "Sallanma", "Neon", "Roket", "Mıknatıs", "Yaprak", "Sıvı"];
+function accWrap(html){
+  const parts=html.split(/<!--G\|([^|]*)\|([^|]*)\|([^>]*?)-->/); const order=[], map={};
+  for(let i=1;i<parts.length;i+=4){ const id=parts[i]; if(!map[id]){ map[id]={t:parts[i+1],ic:parts[i+2],h:''}; order.push(id); } map[id].h+=parts[i+3]; }
+  return order.map(id=>`<div class="acc ${ui.accOpen===id?'open':''}" data-k="${id}"><button type="button" class="acch">${ico(map[id].ic)}<span>${map[id].t}</span><svg class="i cv" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="accb"><div class="acci">${map[id].h}</div></div></div>`).join('');
+}
 function settingsSheet(){
-  sheet('Ayarlar',`
-    <label class="lb">Menü yeri</label>
+  sheet('Ayarlar',accWrap(`<!--G|gen|Genel|sliders-->
+    <label class="lb" style="margin-top:6px">Menü yeri</label>
     <div class="seg"><button data-s="left" class="${S.side==='left'?'on':''}">◀ Sol</button><button data-s="right" class="${S.side==='right'?'on':''}">Sağ ▶</button></div>
-    <p class="hint">İpucu: Kaplan simgesini parmağınla sürükle; en yakın kenara yapışır.</p>
-    <div class="row"><button class="btn" id="s_th">${ico('palette')} Tema</button><button class="btn" id="s_lock">${ico('lock')} Kasayı kilitle</button></div>
-    <label class="lb">Simge</label>
+    <p class="hint">İpucu: Simgeyi parmağınla sürükle; en yakın kenara yapışır.</p>
+    <div class="row"><button class="btn" id="s_th">${ico('palette')} Tema seç</button></div>
+    <!--G|ico|Simge|image-->
+    <label class="lb" style="margin-top:6px">Simge</label>
     <div class="orbset"><img id="os_img" alt=""><div class="col"><button class="btn" id="os_pick">${ico('image')} Galeriden seç</button><button class="btn" id="os_def">Varsayılan (kaplan)</button></div></div>
     <label class="lb">Görünürlük <span id="os_av">${Math.round((S.orbA??1)*100)}%</span></label>
     <input type="range" id="os_a" min="20" max="100" value="${Math.round((S.orbA??1)*100)}">
@@ -1266,11 +1339,15 @@ function settingsSheet(){
     <div class="seg" id="os_t">${[[0,'Kapalı'],[3,'3 sn'],[5,'5 sn'],[10,'10 sn'],[30,'30 sn']].map(([v,l])=>`<button data-v="${v}" class="${(S.idleSec??8)===v||(v===10&&(S.idleSec??8)===8)?'on':''}">${l}</button>`).join('')}</div>
     <p class="hint">Simgeye dokununca normal görünürlüğe döner.</p>
     ${settings2HTML()}
-    <label class="lb">Elle yedek / aktarım</label>
+    <!--G|bk|Yedek|download-->
+    <label class="lb" style="margin-top:6px">Elle yedek / aktarım</label>
     <div class="row t0"><button class="btn" id="s_ex">${ico('download')} Dışa aktar</button><button class="btn" id="s_im">${ico('upload')} İçe aktar</button></div>
     <p class="hint">Yedekte şifreler zaten şifreli kalır. Veriler yalnızca bu cihazda saklanır.</p>
-    ${OV?'<div class="row"><button class="btn" id="s_qt">⏻ Yüzen simgeyi kapat</button></div>':''}<div class="row"><button class="btn dng" id="s_rs">Her şeyi sıfırla</button></div>`,
+    <!--G|adv|Gelişmiş|zap-->
+    ${OV?'<div class="row" style="margin-top:8px"><button class="btn" id="s_qt">⏻ Yüzen simgeyi kapat</button></div>':''}<div class="row"><button class="btn dng" id="s_rs">Her şeyi sıfırla</button></div>`),
   r=>{
+    r.addEventListener('click',e=>{ const h=e.target.closest('.acch'); if(!h) return; const acc=h.parentElement, k=acc.dataset.k, was=acc.classList.contains('open');
+      r.querySelectorAll('.acc').forEach(x=>x.classList.remove('open')); ui.accOpen=was?null:k; if(!was){ acc.classList.add('open'); setTimeout(()=>acc.scrollIntoView({block:'nearest',behavior:'smooth'}),300); } });
     r.querySelector('.seg').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; S.side=b.dataset.s; render(); r.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===b)); };
     $('#s_th',r).onclick=themeSheet; const qt=$('#s_qt',r); if(qt) qt.onclick=()=>Android.quit();
     $('#os_img',r).src=S.orbImg||TIGER;
