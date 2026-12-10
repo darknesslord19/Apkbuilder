@@ -72,6 +72,12 @@ public class OverlayService extends Service {
     static final int ORB = 58;   // dp
     static final int PAD = 12;   // dp (simge çevresindeki boşluk = ekran kenar payı)
 
+    static volatile OverlayService inst;
+    static void deliverImage(String d) {
+        OverlayService i = inst;
+        if (i != null) i.js("window.__imgPicked&&__imgPicked(" + JSONObject.quote(d == null ? "" : d) + ")");
+    }
+
     private WindowManager wm;
     private Root root;
     private WebView web;
@@ -165,6 +171,7 @@ public class OverlayService extends Service {
         s.setAllowContentAccess(false);
         web.setBackgroundColor(Color.TRANSPARENT);
         web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        inst = this;
         web.addJavascriptInterface(new Bridge(), "Android");
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -299,6 +306,7 @@ public class OverlayService extends Service {
     @Override
     public void onDestroy() {
         running = false;
+        inst = null;
         try {
             if (root != null) wm.removeView(root);
         } catch (Exception ignored) {
@@ -404,6 +412,18 @@ public class OverlayService extends Service {
 
     // ---------- HTML köprüsü ----------
     private class Bridge {
+
+        @JavascriptInterface
+        public void pickImage() {
+            ui.post(() -> {
+                try {
+                    Intent i = new Intent(OverlayService.this, PickActivity.class);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                } catch (Exception ignored) {
+                }
+            });
+        }
 
         @JavascriptInterface
         public void setExpanded(final boolean e) {
