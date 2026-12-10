@@ -1,0 +1,61 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build release APK
+        shell: bash
+        run: gradle --no-daemon --stacktrace assembleRelease 2>&1 | tee build.log
+
+      - name: Prepare APK
+        run: cp app/build/outputs/apk/release/app-release.apk NovaHub.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NovaHub-apk
+          path: NovaHub.apk
+
+      - name: Publish release (latest)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete latest -y --cleanup-tag || true
+          gh release create latest NovaHub.apk --title "NOVA Hub (latest)" --notes "Son derleme: ${{ github.sha }}" --target "${{ github.sha }}"
+
+      - name: Push APK to apk-latest branch
+        run: |
+          mkdir /tmp/apkout && cp NovaHub.apk /tmp/apkout/ && cd /tmp/apkout
+          git init -q && git checkout -q -b apk-latest
+          git config user.email ci@example.com && git config user.name ci
+          git add . && git commit -qm "apk ${{ github.sha }}"
+          git push -f https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git apk-latest
+
+      - name: Push build log
+        if: always()
+        run: |
+          mkdir /tmp/lg && (grep -nE "error:|FAILED|What went wrong|Caused by|warning: \[" build.log | head -80; echo ----; tail -n 120 build.log) > /tmp/lg/build.log || true
+          cd /tmp/lg
+          git init -q && git checkout -q -b build-logs
+          git config user.email ci@example.com && git config user.name ci
+          git add . && git commit -qm "log ${{ github.sha }}"
+          git push -f https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git build-logs

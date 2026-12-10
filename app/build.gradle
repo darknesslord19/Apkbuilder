@@ -1,0 +1,45 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.novahub.overlay'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.novahub.overlay'
+        minSdk 26
+        targetSdk 33
+        versionCode 1
+        versionName '1.0'
+    }
+
+    signingConfigs {
+        nova {
+            storeFile file('nova.jks')
+            storePassword 'novahub123'
+            keyAlias 'nova'
+            keyPassword 'novahub123'
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.nova
+            minifyEnabled false
+        }
+        debug {
+            signingConfig signingConfigs.nova
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
