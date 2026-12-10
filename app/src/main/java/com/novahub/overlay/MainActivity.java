@@ -113,7 +113,21 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void askBattery() {
+        try {
+            android.content.SharedPreferences sp = getSharedPreferences("nova", MODE_PRIVATE);
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            if (!sp.getBoolean("askedBatt", false) && !pm.isIgnoringBatteryOptimizations(getPackageName())) {
+                sp.edit().putBoolean("askedBatt", true).apply();
+                startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        Uri.parse("package:" + getPackageName())));
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     private void startOverlay() {
+        askBattery();
         Intent i = new Intent(this, OverlayService.class);
         startForegroundService(i);
         Toast.makeText(this, "NOVA Hub simgesi açıldı", Toast.LENGTH_SHORT).show();

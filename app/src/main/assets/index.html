@@ -1169,7 +1169,13 @@ const HR=(id,cur)=>`<select class="inp" id="${id}">${Array.from({length:24},(_,i
 const TSEL=(id,cur)=>`<select class="inp" id="${id}">${THEMES.map((t,i)=>`<option value="${i}" ${i===cur?'selected':''}>${t[0]}</option>`).join('')}</select>`;
 function settings2HTML(){
   const a=S.auto||{on:0,day:S.theme,night:25,from:7,to:19}, bk=S.bk||{};
-  return `<label class="lb">Arka plan resmi</label>
+  const batt=OV&&Android.batteryOk?Android.batteryOk():true;
+  return `${OV?`<label class="lb">Arka planda çalışma</label>
+    <div class="wst ${batt?'ok':''}" style="margin:0 0 8px">${ico(batt?'check':'bell')}<span>${batt?'Pil kısıtlaması kaldırıldı':'Pil kısıtlaması açık · sistem kapatabilir'}</span></div>
+    <div class="row t0"><button class="btn" id="rn_b">${ico('zap')} Pil kısıtlaması</button><button class="btn" id="rn_a">${ico('clock')} Otomatik başlat</button></div>
+    <div class="row"><button class="btn" id="rn_h">${ico('eyeoff')} Simgeyi gizle</button></div>
+    <p class="hint">Xiaomi’de “Otomatik başlat”ı aç, Son uygulamalar ekranında NOVA Hub kartını aşağı çekip 🔒 kilitle (yukarı kaydırmak kapatır). Gizledikten sonra bildirimdeki “Simgeyi göster” ile geri getir.</p>`:''}
+    <label class="lb">Arka plan resmi</label>
     ${bgBlock('bgSide','Sidebar (ince çubuk)')}
     ${bgBlock('bgMenu','Menü ve sayfalar')}
     <label class="lb">Hazır simgeler</label>
@@ -1222,6 +1228,8 @@ function bindBg(r){
 }
 function bindSettings2(r){
   bindBg(r);
+  if(OV){ $('#rn_b',r).onclick=()=>Android.batteryOpt(); $('#rn_a',r).onclick=()=>Android.autostart();
+    $('#rn_h',r).onclick=()=>{ closeSheet(); setRail(false); setTimeout(()=>Android.hideOverlay(),700); toast('Gizlendi · bildirimden geri getir'); }; }
   $('#pr',r).onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const i=+b.dataset.p;
     if(i<0) delete S.orbImg; else S.orbImg=presetURI(PRESETS[i]);
     $('#pr',r).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); $('#os_img',r).src=S.orbImg||TIGER; render(); };

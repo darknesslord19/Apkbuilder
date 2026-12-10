@@ -70,6 +70,8 @@ public class OverlayService extends Service {
     static volatile boolean running = false;
     static final String CH = "nova_overlay";
     static final String ACT_STOP = "com.novahub.overlay.STOP";
+    static final String ACT_TOGGLE = "com.novahub.overlay.TOGGLE";
+    private boolean userHidden = false;
     static final int ORB = 58;   // dp
     static final int PAD = 12;   // dp (simge çevresindeki boşluk = ekran kenar payı)
 
@@ -182,7 +184,7 @@ public class OverlayService extends Service {
         final OverlayService i = inst;
         if (i == null) return;
         i.ui.post(() -> {
-            if (i.hidden && i.root != null) {
+            if (i.hidden && !i.userHidden && i.root != null) {
                 try { i.wm.addView(i.root, i.lp); } catch (Exception ignored) { }
                 i.hidden = false;
                 i.updateEdge();
@@ -212,9 +214,14 @@ public class OverlayService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACT_STOP.equals(intent.getAction())) {
+            getSharedPreferences("nova", MODE_PRIVATE).edit().putBoolean("enabled", false).apply();
             stopSelf();
             return START_NOT_STICKY;
         }
+        if (intent != null && ACT_TOGGLE.equals(intent.getAction()) && root != null) {
+            toggleVisible();
+        }
+        getSharedPreferences("nova", MODE_PRIVATE).edit().putBoolean("enabled", true).apply();
         startFg();
         if (!Settings.canDrawOverlays(this)) {
             stopSelf();
@@ -223,6 +230,27 @@ public class OverlayService extends Service {
         if (root == null) setup();
         running = true;
         return START_STICKY;
+    }
+
+    private void toggleVisible() {
+        try {
+            if (!userHidden) {
+                if (expanded) setExp(false);
+                if (!hidden) {
+                    wm.removeView(root);
+                    hidden = true;
+                }
+                userHidden = true;
+            } else {
+                if (hidden) {
+                    wm.addView(root, lp);
+                    hidden = false;
+                }
+                userHidden = false;
+            }
+            updateEdge();
+        } catch (Exception ignored) {
+        }
     }
 
     private void startFg() {
@@ -237,12 +265,17 @@ public class OverlayService extends Service {
 
         Notification.Action kapat = new Notification.Action.Builder(
                 Icon.createWithResource(this, R.drawable.ic_stat), "Kapat", stopPi).build();
+        Intent tg = new Intent(this, OverlayService.class).setAction(ACT_TOGGLE);
+        PendingIntent tgPi = PendingIntent.getService(this, 2, tg, PendingIntent.FLAG_IMMUTABLE);
+        Notification.Action gizle = new Notification.Action.Builder(
+                Icon.createWithResource(this, R.drawable.ic_stat), userHidden ? "Simgeyi göster" : "Simgeyi gizle", tgPi).build();
 
         Notification n = new Notification.Builder(this, CH)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle("NOVA Hub çalışıyor")
-                .setContentText("Yüzen simge aktif")
+                .setContentText(userHidden ? "Simge gizli · bildirimden göster" : "Yüzen simge aktif")
                 .setContentIntent(openPi)
+                .addAction(gizle)
                 .addAction(kapat)
                 .setOngoing(true)
                 .build();
@@ -530,6 +563,65 @@ public class OverlayService extends Service {
 
     // ---------- HTML köprüsü ----------
     private class Bridge {
+
+        @JavascriptInterface
+        public boolean batteryOk() {
+            try {
+                android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+                return pm.isIgnoringBatteryOptimizations(getPackageName());
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public void batteryOpt() {
+            ui.post(() -> {
+                try {
+                    Intent i;
+                    if (!batteryOk()) {
+                        i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                Uri.parse("package:" + getPackageName()));
+                    } else {
+                        i = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                    }
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                } catch (Exception e) {
+                    Toast.makeText(OverlayService.this, "Ayar açılamadı", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void autostart() {
+            ui.post(() -> {
+                try {
+                    Intent i = new Intent();
+                    i.setClassName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity");
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                } catch (Exception e) {
+                    try {
+                        Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:" + getPackageName()));
+                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(i);
+                    } catch (Exception ignored) {
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void hideOverlay() {
+            ui.post(() -> {
+                if (!userHidden) {
+                    toggleVisible();
+                    startFg();
+                }
+            });
+        }
 
         @JavascriptInterface
         public void setEdge(final boolean on) {
