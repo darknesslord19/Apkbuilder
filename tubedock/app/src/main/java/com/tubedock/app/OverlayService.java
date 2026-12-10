@@ -61,6 +61,8 @@ public class OverlayService extends Service {
 
     private float dens() { return Resources.getSystem().getDisplayMetrics().density; }
     private int px(double dp) { return Math.round((float) dp * dens()); }
+    private int wPx() { return screenW(); }
+    private int hPx() { return screenH(); }
     private int screenW() { return Resources.getSystem().getDisplayMetrics().widthPixels; }
     private int screenH() { return Resources.getSystem().getDisplayMetrics().heightPixels; }
 
@@ -224,8 +226,8 @@ public class OverlayService extends Service {
         final boolean player;
         Bridge(boolean p) { player = p; }
 
-        @JavascriptInterface public int screenW() { return Math.round(OverlayService.this.screenW() / dens()); }
-        @JavascriptInterface public int screenH() { return Math.round(OverlayService.this.screenH() / dens()); }
+        @JavascriptInterface public int screenW() { return Math.round(wPx() / dens()); }
+        @JavascriptInterface public int screenH() { return Math.round(hPx() / dens()); }
 
         @JavascriptInterface public void dragStart() { (player ? dragPlayer : dragDock).active = true; }
         @JavascriptInterface public boolean dragEnd() {
@@ -240,8 +242,8 @@ public class OverlayService extends Service {
                 if (dockRoot == null) return;
                 dlp.width = px(w);
                 dlp.height = px(h);
-                dlp.x = clamp(dlp.x, 0, screenW() - dlp.width);
-                dlp.y = clamp(dlp.y, 0, screenH() - dlp.height);
+                dlp.x = clamp(dlp.x, 0, wPx() - dlp.width);
+                dlp.y = clamp(dlp.y, 0, hPx() - dlp.height);
                 try { wm.updateViewLayout(dockRoot, dlp); } catch (Exception ignored) { }
             });
         }
@@ -262,7 +264,7 @@ public class OverlayService extends Service {
                     // Boyutunu koru (ses/yayın kesilmesin), sadece pencerenin dışına it ve gizle
                     lp = new FrameLayout.LayoutParams(lastPw, lastPh);
                     yt.setAlpha(0f);
-                    yt.setTranslationX(screenW() + px(40));
+                    yt.setTranslationX(wPx() + px(40));
                 }
                 yt.setLayoutParams(lp);
                 yt.invalidateOutline();
