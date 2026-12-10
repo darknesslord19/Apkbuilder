@@ -22,6 +22,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
 import android.hardware.display.DisplayManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -79,6 +80,41 @@ public class OverlayService extends Service {
     }
 
     private boolean hidden = false;
+    private boolean pageReady = false;
+    static volatile String pendingShare = null;
+
+    static void deliverShared(String t) {
+        pendingShare = t;
+        OverlayService i = inst;
+        if (i != null && i.pageReady) i.flushShare();
+    }
+
+    private void flushShare() {
+        String t = pendingShare;
+        if (t == null) return;
+        pendingShare = null;
+        js("window.__shared&&__shared(" + JSONObject.quote(t) + ")");
+    }
+
+    static void deliverRestore(String d) {
+        OverlayService i = inst;
+        if (i != null) i.js("window.__restore&&__restore(" + JSONObject.quote(d == null ? "" : d) + ")");
+    }
+
+    private void launchPick(String mode) {
+        try {
+            if (!hidden && root != null) {
+                wm.removeView(root);
+                hidden = true;
+            }
+            Intent i = new Intent(OverlayService.this, PickActivity.class);
+            i.putExtra("mode", mode);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception ignored) {
+        }
+    }
+
     static void pickDone() {
         final OverlayService i = inst;
         if (i == null) return;
@@ -211,6 +247,8 @@ public class OverlayService extends Service {
             @Override
             public void onPageFinished(WebView v, String url) {
                 pushState();
+                pageReady = true;
+                flushShare();
             }
         });
         root.addView(web, new FrameLayout.LayoutParams(
@@ -427,18 +465,75 @@ public class OverlayService extends Service {
 
         @JavascriptInterface
         public void pickImage() {
+            ui.post(() -> launchPick("image"));
+        }
+
+        @JavascriptInterface
+        public void pickBackup() {
+            ui.post(() -> launchPick("backup"));
+        }
+
+        @JavascriptInterface
+        public void clearClip(final String txt) {
             ui.post(() -> {
                 try {
-                    if (!hidden && root != null) {
-                        wm.removeView(root);
-                        hidden = true;
+                    ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    if (cm == null) return;
+                    boolean same = true;
+                    try {
+                        if (cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
+                            CharSequence c = cm.getPrimaryClip().getItemAt(0).coerceToText(OverlayService.this);
+                            same = c != null && c.toString().equals(txt);
+                        }
+                    } catch (Exception ignored) {
                     }
-                    Intent i = new Intent(OverlayService.this, PickActivity.class);
-                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(i);
+                    if (!same) return;
+                    if (Build.VERSION.SDK_INT >= 28) cm.clearPrimaryClip();
+                    else cm.setPrimaryClip(ClipData.newPlainText("", ""));
                 } catch (Exception ignored) {
                 }
             });
+        }
+
+        @JavascriptInterface
+        public boolean backup(String json) {
+            return Backup.write(OverlayService.this, json);
+        }
+
+        @JavascriptInterface
+        public boolean bioAvailable() {
+            return Bio.available(OverlayService.this);
+        }
+
+        @JavascriptInterface
+        public void bioSave(final String pin) {
+            ui.post(() -> Bio.save(OverlayService.this, pin, new Bio.Cb() {
+                public void ok(String p) {
+                    Toast.makeText(OverlayService.this, "Parmak izi kaydedildi", Toast.LENGTH_SHORT).show();
+                }
+
+                public void fail() {
+                    js("window.__bioFail&&__bioFail()");
+                }
+            }));
+        }
+
+        @JavascriptInterface
+        public void bioGet() {
+            ui.post(() -> Bio.get(OverlayService.this, new Bio.Cb() {
+                public void ok(String p) {
+                    js("window.__bioPin&&__bioPin(" + JSONObject.quote(p) + ")");
+                }
+
+                public void fail() {
+                    js("window.__bioFail&&__bioFail()");
+                }
+            }));
+        }
+
+        @JavascriptInterface
+        public void bioClear() {
+            Bio.clear(OverlayService.this);
         }
 
         @JavascriptInterface

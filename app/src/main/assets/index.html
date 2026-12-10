@@ -258,6 +258,35 @@
   .th.on{border-color:#fff;box-shadow:0 0 0 2px var(--a),0 8px 22px rgba(0,0,0,.4)}
   .th.on::after{content:"✓";position:absolute;top:7px;right:8px;width:20px;height:20px;border-radius:50%;background:#fff;color:#000;font-size:12px;font-weight:900;display:grid;place-items:center}
 
+  /* ===== YENİ ÖZELLİKLER ===== */
+  .orb{transform:scale(var(--os,1))}
+  .orb.drag{transform:scale(calc(var(--os,1)*1.12))}
+  .pf #clipBtn{flex:none;padding:13px 14px}
+  .srow,.crow{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid var(--glass-b);margin-bottom:8px;transition:background .15s,transform .15s}
+  .srow.drag{background:color-mix(in srgb,var(--accent) 28%,transparent);transform:scale(1.025);box-shadow:0 10px 26px rgba(0,0,0,.5);position:relative;z-index:3}
+  .srow .grip{touch-action:none;width:34px;height:36px;display:grid;place-items:center;color:var(--muted);cursor:grab;font-size:22px;line-height:1;user-select:none;flex:none}
+  .srow .nm{flex:1;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .srow svg.i,.crow svg.i{width:20px;height:20px;flex:none}
+  .mini{width:34px;height:34px;border-radius:10px;border:0;background:var(--chip);display:grid;place-items:center;cursor:pointer;flex:none;color:inherit}
+  .mini svg.i{width:17px;height:17px}.mini.on{background:var(--accent);color:var(--on)}
+  .crow .tx{flex:1;font-size:13px;line-height:1.4;max-height:3.9em;overflow:hidden;word-break:break-word;cursor:pointer}
+  .crow small{display:block;color:var(--muted);font-size:10.5px;margin-top:2px}
+  .presets{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}
+  .presets::-webkit-scrollbar{display:none}
+  .presets button{flex:none;width:54px;height:54px;border-radius:50%;border:2px solid transparent;padding:0;background:none;overflow:hidden;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+  .presets button.on{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
+  .presets img{width:100%;height:100%;object-fit:cover;display:block}
+  .gen{display:flex;gap:8px;align-items:center;margin-top:8px}.gen .seg{flex:1}.gen .btn{flex:none}
+  select.inp{appearance:none;background-image:none}
+  .two{display:flex;gap:8px}.two>*{flex:1;min-width:0}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips button{padding:9px 13px;border-radius:12px;border:0;background:var(--chip);font-weight:700;font-size:13px;cursor:pointer;display:flex;gap:6px;align-items:center}
+  .chips button.on{background:var(--accent);color:var(--on)}
+  .chips svg.i{width:15px;height:15px}
+  .shp{padding:11px 13px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid var(--glass-b);font-size:13px;line-height:1.45;max-height:5.6em;overflow:hidden;word-break:break-all;color:var(--muted)}
+  .bio{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px}
+  .bio.go{animation:bp .8s ease infinite}@keyframes bp{50%{opacity:.5}}
+
   /* ===== YÜZEN (APK) MODU ===== */
   html.ov,body.ov{background:transparent!important}
   body.ovc .orb{left:12px!important;top:12px!important;transition:none!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 75%,#fff),0 2px 6px rgba(0,0,0,.35)!important}
@@ -298,7 +327,7 @@
 <section class="panel" id="panel">
   <div class="ph" id="ph"></div>
   <div class="pb" id="pb"></div>
-  <div class="pf"><button class="btn" id="pasteBtn"></button><button class="btn pri" id="addBtn"></button></div>
+  <div class="pf"><button class="btn" id="pasteBtn"></button><button class="btn" id="clipBtn" aria-label="Pano geçmişi"></button><button class="btn pri" id="addBtn"></button></div>
 </section>
 
 <div class="sheet" id="sheet"></div>
@@ -447,11 +476,20 @@ const ui = { q:'' };
 /* ================= YARDIMCI ================= */
 let toastT;
 function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),1800); }
-async function copyText(txt){
-  if(window.Android&&Android.copy){ Android.copy(txt); toast('Kopyalandı ✓'); return; }
-  try{ await navigator.clipboard.writeText(txt); }
-  catch(e){ const a=document.createElement('textarea'); a.value=txt; a.style.cssText='position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try{document.execCommand('copy')}catch(_){} a.remove(); }
-  toast('Kopyalandı ✓');
+let clrT;
+function scheduleClear(txt){
+  clearTimeout(clrT); const sec=S.clearSec??30; if(!sec) return;
+  clrT=setTimeout(()=>{
+    try{ if(window.Android&&Android.clearClip) Android.clearClip(txt); else if(window.Android&&Android.copy) Android.copy(''); else navigator.clipboard.writeText(''); }catch(e){}
+    toast('Pano temizlendi 🔒');
+  },sec*1000);
+}
+async function copyText(txt,secret){
+  if(window.Android&&Android.copy) Android.copy(txt);
+  else { try{ await navigator.clipboard.writeText(txt); }
+    catch(e){ const a=document.createElement('textarea'); a.value=txt; a.style.cssText='position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try{document.execCommand('copy')}catch(_){} a.remove(); } }
+  if(secret){ scheduleClear(txt); const sec=S.clearSec??30; toast(sec?`Kopyalandı · ${sec} sn sonra silinir`:'Kopyalandı ✓'); }
+  else { addClip(txt); toast('Kopyalandı ✓'); }
 }
 const normUrl = u => { u=(u||'').trim(); return !u?'':(/^[a-z][a-z0-9+.-]*:/i.test(u)?u:'https://'+u); };
 const hostOf = u => { try{ return new URL(normUrl(u)).hostname.replace(/^www\./,''); }catch(e){ return u; } };
@@ -464,14 +502,18 @@ const TYPES = {
 };
 const allItems = () => S.sections.flatMap(s=>s.items.map(it=>({it,sec:s})));
 const find = id => allItems().find(x=>x.it.id===id);
-const curSec = () => S.sections.find(s=>s.id===S.active) || S.sections[0];
+const favItems=()=>allItems().filter(x=>x.it.n>0).sort((a,b)=>(b.it.n-a.it.n)||((b.it.ts||0)-(a.it.ts||0))).slice(0,8).map(x=>x.it);
+const favOn=()=>!S.favOff&&favItems().length>0;
+const curSec = () => (S.active==='fav'&&!S.favOff) ? {id:'fav',name:'Sık kullanılanlar',icon:'star',items:favItems(),virtual:true} : (S.sections.find(s=>s.id===S.active) || S.sections[0]);
 
 /* ================= TEMA / YERLEŞİM ================= */
 const TIGER='data:image/jpeg;base64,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';
 const ORB=58, EDGE=12, TOPMIN=26;
 const vw=()=>window.innerWidth, vh=()=>window.innerHeight;
+function curTheme(){ const a=S.auto; if(a&&a.on){ const h=new Date().getHours(); const day=a.from<a.to?(h>=a.from&&h<a.to):(h>=a.from||h<a.to); return day?a.day:a.night; } return S.theme; }
 function applyTheme(){
-  const t = THEMES[S.theme]||THEMES[0], r=document.documentElement.style;
+  const t = THEMES[curTheme()]||THEMES[0], r=document.documentElement.style;
+  r.setProperty('--os', S.orbSize??1);
   r.setProperty('--accent',t[1]); r.setProperty('--g1',t[2]); r.setProperty('--g2',t[3]); r.setProperty('--base',t[4]);
   $('meta[name=theme-color]').content = t[4];
   const n=parseInt(t[1].slice(1),16), f=v=>{ v/=255; return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4); };
@@ -567,7 +609,7 @@ function renderMenu(){
         <span class="label">${esc(it.title)}</span><span class="meta">${esc(sec.name)}</span></button>`).join('')
       : `<div class="empty" style="padding:24px 8px">Sonuç bulunamadı.</div>`;
   } else {
-    $('#nav').innerHTML = S.sections.map(s=>`
+    $('#nav').innerHTML = (favOn()?`<button class="item ${'fav'===S.active&&ui.panel?'active':''}" data-sec="fav"><span class="ib">${ico('star')}</span><span class="label">Sık kullanılanlar</span><span class="meta">${favItems().length}</span></button>`:'')+S.sections.map(s=>`
       <button class="item ${s.id===S.active&&ui.panel?'active':''}" data-sec="${s.id}">
         <span class="ib">${ico(s.icon)}</span><span class="label">${esc(s.name)}</span>
         <span class="meta">${s.items.length}</span><span class="ed" data-edit="${s.id}">${ico('pencil')}</span>
@@ -580,9 +622,10 @@ function renderMenu(){
 function renderPanel(){
   const s=curSec(), items=s.items;
   $('#ph').innerHTML=`<button class="ib s" data-act="back" aria-label="Menüye dön">${ico('back')}</button><div class="pt"><h1>${esc(s.name)}</h1><small>${items.length} öğe</small></div>`+
-    `<button class="ib s" data-act="editsec" aria-label="Düzenle">${ico('pencil')}</button><button class="ib s" data-act="closeall" aria-label="Kapat">${ico('x')}</button>`;
+    `${s.virtual?'':`<button class="ib s" data-act="editsec" aria-label="Düzenle">${ico('pencil')}</button>`}<button class="ib s" data-act="closeall" aria-label="Kapat">${ico('x')}</button>`;
   $('#pb').innerHTML = items.length ? groupHTML(items) :
-    `<div class="empty"><span class="ib">${ico('plus')}</span>Bu bölüm boş.<br>Aşağıdaki <b>Ekle</b> ile ilk öğeni ekle.</div>`;
+    (s.virtual?`<div class="empty"><span class="ib">${ico('star')}</span>Henüz kullanım yok.<br>Öğeleri kullandıkça en çok kullandıkların burada görünür.</div>`:`<div class="empty"><span class="ib">${ico('plus')}</span>Bu bölüm boş.<br>Aşağıdaki <b>Ekle</b> ile ilk öğeni ekle.</div>`);
+  $('#addBtn').parentElement.style.display=s.virtual?'none':'';
   $('#addBtn').innerHTML=`${ico('plus')} Ekle`; $('#pasteBtn').innerHTML=`${ico('paste')} Panodan`;
   $('#pb').querySelectorAll('img.fav').forEach(i=>i.addEventListener('error',()=>{ i.outerHTML=ico(i.dataset.fb); }));
 }
@@ -590,6 +633,7 @@ function renderPill(){
   let i=0; const D=()=>`style="--d:${i++}"`;
   $('#pill').innerHTML = `<span class="spacer"></span>`+
     `<button class="ib ${ui.menu?'active':''}" ${D()} data-act="search" aria-label="Ara">${ico('search')}</button>`+
+    (favOn()?`<button class="ib ${ui.panel&&S.active==='fav'?'active':''}" ${D()} data-sec="fav" aria-label="Sık kullanılanlar">${ico('star')}</button>`:'')+
     S.sections.map(sc=>`<button class="ib ${ui.panel&&sc.id===S.active?'active':''}" ${D()} data-sec="${sc.id}" aria-label="${esc(sc.name)}">${ico(sc.icon)}</button>`).join('')+
     `<span class="dsep"></span>`+
     `<button class="ib dim" ${D()} data-act="addsec" aria-label="Bölüm ekle">${ico('plus')}</button>`+
@@ -605,7 +649,7 @@ function sheet(title, body, mount){
   el.innerHTML=`<div class="sh"><div class="grab"></div><h2>${title}</h2>${body}</div>`;
   el.classList.add('on'); mount&&mount($('.sh',el));
 }
-const closeSheet = () => $('#sheet').classList.remove('on');
+const closeSheet = () => { $('#sheet').classList.remove('on'); if(ui.shareOpen){ ui.shareOpen=false; if(OV&&!ui.rail) setTimeout(()=>{ if(!ui.rail&&!ui.menu&&!ui.panel&&!$('#sheet').classList.contains('on')) setRail(false); },120); } };
 $('#sheet').addEventListener('click',e=>{ if(e.target.id==='sheet') closeSheet(); });
 
 function pickerHTML(sel,auto){
@@ -622,9 +666,10 @@ function sectionForm(sec){
   sheet(isNew?'Yeni bölüm':'Bölümü düzenle',`
     <label class="lb">Bölüm adı</label><input class="inp" id="f_name" value="${esc(sec?.name||'')}" placeholder="Örn: Filmler, Oyunlar…">
     <label class="lb">İkon (40 hazır)</label>${pickerHTML(icon)}
-    <div class="row"><button class="btn pri" id="ok">Kaydet</button>${!isNew&&S.sections.length>1?`<button class="btn dng" id="del">Sil</button>`:''}</div>`,
+    <div class="row"><button class="btn pri" id="ok">Kaydet</button>${!isNew&&S.sections.length>1?`<button class="btn dng" id="del">Sil</button>`:''}</div><div class="row t0"><button class="btn" id="srt">⇅ Bölümleri sırala</button></div>`,
   r=>{
     bindPicker(r,k=>icon=k);
+    $('#srt',r).onclick=()=>sortSheet('sec');
     $('#ok',r).onclick=()=>{
       const name=$('#f_name',r).value.trim()||'Bölüm';
       if(isNew){ const s={id:uid(),name,icon,items:[]}; S.sections.push(s); S.active=s.id; ui.q=''; }
@@ -661,9 +706,15 @@ function needVault(){
       <p class="hint" style="margin-top:0">${first?'Şifrelerin bu PIN ile AES-256 şifrelenir. PIN’i unutursan şifreler geri getirilemez.':'Şifreleri görmek için PIN’ini gir.'}</p>
       <label class="lb">PIN / ana parola</label><input class="inp" id="p1" type="password" inputmode="text" autocomplete="off" placeholder="en az 4 karakter">
       ${first?`<label class="lb">Tekrar</label><input class="inp" id="p2" type="password" autocomplete="off">`:''}
-      <div class="row"><button class="btn" id="no">Vazgeç</button><button class="btn pri" id="ok">${first?'Oluştur':'Aç'}</button></div>`,
+      <div class="row"><button class="btn" id="no">Vazgeç</button><button class="btn pri" id="ok">${first?'Oluştur':'Aç'}</button></div>
+      ${(!first&&S.bio)?`<button class="btn bio" id="bio">${ico('lock')} Parmak izi ile aç</button>`:''}`,
     r=>{
-      $('#no',r).onclick=()=>{closeSheet();res(false)};
+      $('#no',r).onclick=()=>{ui.vaultTry=null;closeSheet();res(false)};
+      ui.vaultTry=p=>{ $('#p1',r).value=p; $('#ok',r).click(); };
+      const bi=$('#bio',r); if(bi) bi.onclick=()=>{
+        if(OV&&Android.bioGet){ Android.bioGet(); return; }
+        bi.classList.add('go'); bi.textContent='Parmağını sensöre dokundur… (önizleme)';
+        setTimeout(()=>{ if(ui.bioPin) window.__bioPin(ui.bioPin); else { bi.classList.remove('go'); bi.textContent='PIN bulunamadı, PIN ile aç'; } },1100); };
       $('#ok',r).onclick=async()=>{
         const p=$('#p1',r).value;
         if(p.length<4) return toast('En az 4 karakter');
@@ -676,7 +727,7 @@ function needVault(){
             const k=await derive(p,unb64(S.vault.salt)); vaultKey=k;
             try{ await decObj(S.vault.check); }catch(e){ vaultKey=null; return toast('Yanlış PIN'); }
           }
-          armLock(); closeSheet(); res(true);
+          ui.vaultTry=null; armLock(); closeSheet(); res(true);
         }catch(e){ vaultKey=null; toast('Hata: '+e.message); }
       };
       setTimeout(()=>$('#p1',r).focus(),50);
@@ -724,13 +775,15 @@ async function itemForm(type,it){
   if(type==='app') fields=`<label class="lb">Uygulama adı</label><input class="inp" id="f_title" value="${esc(it?.title||'')}"><label class="lb">Paket adı</label><input class="inp" id="f_pkg" value="${esc(it?.pkg||'')}" placeholder="com.whatsapp" autocapitalize="off"><label class="lb">Yedek link (isteğe bağlı: APK / Play Store)</label><input class="inp" id="f_url" value="${esc(it?.url||'')}" placeholder="https://…" autocapitalize="off">`;
   if(type==='note') fields=`<label class="lb">Başlık</label><input class="inp" id="f_title" value="${esc(it?.title||'')}"><label class="lb">Not</label><textarea class="inp" id="f_text" placeholder="Yaz…">${esc(it?.text||'')}</textarea>`;
   if(type==='snip') fields=`<label class="lb">Başlık</label><input class="inp" id="f_title" value="${esc(it?.title||'')}"><label class="lb">Kopyalanacak metin</label><textarea class="inp" id="f_text" placeholder="Yapıştır veya yaz…">${esc(it?.text||'')}</textarea><div class="row t0"><button type="button" class="btn sm" id="paste">${ico('paste')} Panodan yapıştır</button><button type="button" class="btn sm" id="cp">${ico('copy')} Kopyala</button></div>`;
-  if(type==='pass') fields=`<label class="lb">Hesap / site</label><input class="inp" id="f_title" value="${esc(it?.title||'')}"><label class="lb">Kullanıcı adı / e-posta</label><input class="inp" id="f_user" value="${esc(data.user||'')}" autocapitalize="off" autocomplete="off"><label class="lb">Şifre</label><div class="pw"><input class="inp" id="f_pass" type="password" value="${esc(data.pass||'')}" autocomplete="off"><button type="button" class="btn sm" id="eye">${ico('eye')}</button></div><label class="lb">Not (isteğe bağlı)</label><input class="inp" id="f_note" value="${esc(data.note||'')}">`;
+  if(type==='pass') fields=`<label class="lb">Hesap / site</label><input class="inp" id="f_title" value="${esc(it?.title||'')}"><label class="lb">Kullanıcı adı / e-posta</label><input class="inp" id="f_user" value="${esc(data.user||'')}" autocapitalize="off" autocomplete="off"><label class="lb">Şifre</label><div class="pw"><input class="inp" id="f_pass" type="password" value="${esc(data.pass||'')}" autocomplete="off"><button type="button" class="btn sm" id="eye">${ico('eye')}</button></div><div class="gen"><div class="seg" id="gl"><button type="button" data-v="12">12</button><button type="button" data-v="16" class="on">16</button><button type="button" data-v="24">24</button></div><button type="button" class="btn sm" id="gen">${ico('zap')} Üret</button></div><label class="lb">Not (isteğe bağlı)</label><input class="inp" id="f_note" value="${esc(data.note||'')}">`;
   sheet((isNew?'Yeni ':'Düzenle: ')+T.n, fields+secSel+`<label class="lb">İkon (40 hazır${type==='link'?' · “oto” = site ikonu':''})</label>`+pickerHTML(icon,type==='link')+
     `<div class="row"><button class="btn pri" id="ok">Kaydet</button></div>`,
   r=>{
     bindPicker(r,k=>icon=k);
     const pb=$('#paste',r); if(pb) pb.onclick=async()=>{ try{ $('#f_text',r).value+=(window.Android&&Android.paste?Android.paste():await navigator.clipboard.readText()); toast('Yapıştırıldı'); }catch(e){ toast('Pano izni yok — metin kutusuna uzun basıp yapıştır'); } };
     const cp=$('#cp',r); if(cp) cp.onclick=()=>copyText($('#f_text',r).value);
+    const gn=$('#gen',r); if(gn){ let L=16; $('#gl',r).onclick=e=>{ const b=e.target.closest('button'); if(!b) return; L=+b.dataset.v; $('#gl',r).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); };
+      gn.onclick=()=>{ const f=$('#f_pass',r); f.value=genPass(L); f.type='text'; const e2=$('#eye',r); if(e2) e2.innerHTML=ico('eyeoff'); }; }
     const ey=$('#eye',r); if(ey) ey.onclick=()=>{ const f=$('#f_pass',r); const h=f.type==='password'; f.type=h?'text':'password'; ey.innerHTML=ico(h?'eyeoff':'eye'); };
     $('#ok',r).onclick=async()=>{
       const g=id=>{const e=$('#'+id,r);return e?e.value.trim():''};
@@ -767,13 +820,14 @@ async function showPass(it){
     ${d.note?`<div class="kv"><div><small>Not</small><span>${esc(d.note)}</span></div></div>`:''}
     <div class="row"><button class="btn" id="ed">${ico('pencil')} Düzenle</button><button class="btn" id="lk">${ico('lock')} Kilitle</button></div>`,
   r=>{
-    r.addEventListener('click',e=>{ const b=e.target.closest('[data-c]'); if(b) copyText(b.dataset.c==='u'?d.user:d.pass); });
+    r.addEventListener('click',e=>{ const b=e.target.closest('[data-c]'); if(b) copyText(b.dataset.c==='u'?d.user:d.pass, b.dataset.c==='p'); });
     $('#tg',r).onclick=()=>{ shown=!shown; $('#pv',r).textContent=shown?d.pass:'••••••••••'; $('#tg',r).innerHTML=ico(shown?'eyeoff':'eye'); };
     $('#ed',r).onclick=()=>itemForm('pass',it);
     $('#lk',r).onclick=()=>{ lockVault(); closeSheet(); toast('Kasa kilitlendi'); };
   });
 }
 function act(it){
+  if(it.type!=='note'){ it.n=(it.n||0)+1; it.ts=Date.now(); save(); setTimeout(()=>{ renderPill(); renderMenu(); layout(); },60); }
   if(it.type==='link') openUrl(it.url);
   else if(it.type==='app') openApp(it);
   else if(it.type==='note') itemForm('note',it);
@@ -794,12 +848,190 @@ function moreMenu(it){
   });
 }
 
+/* ================= PANO GEÇMİŞİ ================= */
+function addClip(t){
+  if(S.clipOff||!t||!String(t).trim()) return; t=String(t).slice(0,600);
+  const old=(S.clip||[]).find(c=>c.t===t);
+  S.clip=(S.clip||[]).filter(c=>c.t!==t); S.clip.unshift({t,ts:Date.now(),pin:old?.pin});
+  let n=0; S.clip=S.clip.filter(c=>c.pin||++n<=20); save();
+}
+function autoClip(){
+  try{ if(OV&&Android.paste){ const t=Android.paste(); if(t&&t.trim()&&t!==S.lastClip){ S.lastClip=t; addClip(t); } } }catch(e){}
+}
+const ago=ts=>{ const m=Math.round((Date.now()-ts)/60000); return m<1?'şimdi':m<60?m+' dk':m<1440?Math.round(m/60)+' sa':Math.round(m/1440)+' gün'; };
+function clipSheet(){
+  const draw=r=>{
+    const L=(S.clip||[]).slice().sort((a,b)=>(!!b.pin-!!a.pin));
+    $('#cl',r).innerHTML = L.length ? L.map(c=>`<div class="crow" data-t="${esc(c.t)}"><div class="tx" data-a="cp">${esc(c.t)}<small>${ago(c.ts)}${/^https?:\/\//i.test(c.t)?' · link':''}</small></div>
+      <button class="mini ${c.pin?'on':''}" data-a="pin" aria-label="Sabitle">${ico('star')}</button><button class="mini" data-a="save" aria-label="Kaydet">${ico('plus')}</button><button class="mini" data-a="del" aria-label="Sil">${ico('x')}</button></div>`).join('')
+      : `<div class="empty" style="padding:22px 6px">Geçmiş boş.<br>Kopyaladıkların burada birikir.</div>`;
+  };
+  sheet('Pano geçmişi',`<div class="row t0"><button class="btn" id="cl_rd">${ico('paste')} Panodan oku</button><button class="btn" id="cl_cl">${ico('trash')} Temizle</button></div><div id="cl" style="margin-top:12px"></div>
+    <p class="hint">Sabitlenenler silinmez. Geçmiş yalnızca bu cihazda, şifresiz saklanır; istemezsen Ayarlar’dan kapat.</p>`,
+  r=>{
+    draw(r);
+    $('#cl_rd',r).onclick=async()=>{ let t=''; try{ t=(OV&&Android.paste)?Android.paste():await navigator.clipboard.readText(); }catch(e){} if(!t||!t.trim()) return toast('Pano boş veya okunamadı'); addClip(t); S.lastClip=t; draw(r); };
+    $('#cl_cl',r).onclick=()=>{ S.clip=(S.clip||[]).filter(c=>c.pin); save(); draw(r); toast('Temizlendi'); };
+    $('#cl',r).onclick=e=>{ const b=e.target.closest('[data-a]'); if(!b) return; const row=b.closest('.crow'), t=row.dataset.t, c=(S.clip||[]).find(x=>x.t===t); if(!c) return; const a=b.dataset.a;
+      if(a==='cp'){ if(window.Android&&Android.copy) Android.copy(t); else navigator.clipboard&&navigator.clipboard.writeText(t).catch(()=>{}); toast('Kopyalandı ✓'); }
+      if(a==='pin'){ c.pin=!c.pin; save(); draw(r); }
+      if(a==='del'){ S.clip=S.clip.filter(x=>x!==c); save(); draw(r); }
+      if(a==='save'){ const url=/^https?:\/\/\S+$/i.test(t.trim()); const sc=S.active==='fav'?S.sections[0]:curSec();
+        sc.items.unshift(url?{id:uid(),type:'link',title:hostOf(t.trim()),url:t.trim(),icon:''}:{id:uid(),type:'snip',title:t.trim().slice(0,22),text:t,icon:'copy'}); render(); toast(`“${sc.name}” bölümüne eklendi ✓`); } };
+  });
+}
+
+/* ================= SIRALA ================= */
+function dragList(box,done){
+  const ids=()=>[...box.children].map(r=>r.dataset.id);
+  box.addEventListener('pointerdown',e=>{ const g=e.target.closest('.grip'); if(!g) return; e.preventDefault(); const row=g.closest('.srow'); row.classList.add('drag');
+    const mv=ev=>{ const y=ev.clientY; let ref=null; for(const r of [...box.children].filter(x=>x!==row)){ const b=r.getBoundingClientRect(); if(y<b.top+b.height/2){ ref=r; break; } } if(ref!==row.nextElementSibling) box.insertBefore(row,ref); };
+    const up=()=>{ row.classList.remove('drag'); ['pointermove'].forEach(t=>window.removeEventListener(t,mv)); ['pointerup','pointercancel'].forEach(t=>window.removeEventListener(t,up)); done(ids()); };
+    window.addEventListener('pointermove',mv); window.addEventListener('pointerup',up); window.addEventListener('pointercancel',up); });
+  box.addEventListener('click',e=>{ const b=e.target.closest('[data-mv]'); if(!b) return; const row=b.closest('.srow');
+    if(b.dataset.mv==='up'&&row.previousElementSibling) box.insertBefore(row,row.previousElementSibling);
+    if(b.dataset.mv==='dn'&&row.nextElementSibling) box.insertBefore(row.nextElementSibling,row);
+    done(ids()); });
+}
+function sortSheet(mode){
+  mode=mode||'sec'; const sec=S.sections.find(x=>x.id===S.active)||S.sections[0];
+  const rows=mode==='sec'?S.sections.map(x=>({id:x.id,n:x.name,i:x.icon})):sec.items.map(x=>({id:x.id,n:x.title,i:x.icon||TYPES[x.type].i}));
+  sheet('Sırala',`<div class="seg" id="so_m"><button data-m="sec" class="${mode==='sec'?'on':''}">Bölümler</button><button data-m="it" class="${mode==='it'?'on':''}">“${esc(sec.name)}” öğeleri</button></div>
+    <p class="hint">Tutacağı (⋮⋮) sürükle ya da okları kullan.</p><div id="so_l" style="margin-top:10px">${rows.length?rows.map(x=>`<div class="srow" data-id="${x.id}"><span class="grip">⋮⋮</span>${ico(x.i)}<span class="nm">${esc(x.n)}</span><button class="mini" data-mv="up">▲</button><button class="mini" data-mv="dn">▼</button></div>`).join(''):'<div class="empty">Bu bölüm boş.</div>'}</div>`,
+  r=>{
+    $('#so_m',r).onclick=e=>{ const b=e.target.closest('button'); if(b) sortSheet(b.dataset.m); };
+    dragList($('#so_l',r),order=>{
+      if(mode==='sec') S.sections=order.map(id=>S.sections.find(x=>x.id===id));
+      else sec.items=order.map(id=>sec.items.find(x=>x.id===id));
+      render(); });
+  });
+}
+
+/* ================= PAYLAŞ → EKLE ================= */
+function shareSheet(t){
+  t=String(t).trim(); const url=(t.match(/https?:\/\/\S+/)||[])[0];
+  let type=url?'link':'snip', secId=(S.active!=='fav'&&S.sections.find(x=>x.id===S.active))?S.active:S.sections[0].id;
+  const defTitle=()=>url?hostOf(url):t.slice(0,22);
+  ui.shareOpen=true;
+  sheet('NOVA Hub’a ekle',`<div class="shp">${esc(t)}</div>
+    <label class="lb">Başlık</label><input class="inp" id="sh_t" value="${esc(defTitle())}">
+    <label class="lb">Tür</label><div class="seg" id="sh_ty">${url?`<button data-v="link" class="on">Link</button>`:''}<button data-v="snip" class="${url?'':'on'}">Kopya metin</button><button data-v="note">Not</button></div>
+    <label class="lb">Bölüm</label><div class="chips" id="sh_s">${S.sections.map(x=>`<button data-id="${x.id}" class="${x.id===secId?'on':''}">${ico(x.icon)}${esc(x.name)}</button>`).join('')}</div>
+    <div class="row"><button class="btn" id="sh_no">Vazgeç</button><button class="btn pri" id="sh_ok">${ico('check')} Kaydet</button></div>`,
+  r=>{
+    $('#sh_ty',r).onclick=e=>{ const b=e.target.closest('button'); if(!b) return; type=b.dataset.v; $('#sh_ty',r).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); };
+    $('#sh_s',r).onclick=e=>{ const b=e.target.closest('button'); if(!b) return; secId=b.dataset.id; $('#sh_s',r).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); };
+    $('#sh_no',r).onclick=closeSheet;
+    $('#sh_ok',r).onclick=()=>{ const title=$('#sh_t',r).value.trim()||defTitle(), sc=S.sections.find(x=>x.id===secId)||S.sections[0];
+      sc.items.unshift(type==='link'?{id:uid(),type:'link',title,url:normUrl(url),icon:''}:type==='note'?{id:uid(),type:'note',title,text:t,icon:'pencil'}:{id:uid(),type:'snip',title,text:t,icon:'copy'});
+      closeSheet(); render(); toast(`“${sc.name}” bölümüne eklendi ✓`); };
+  });
+}
+window.__shared=t=>{ if(!t) return; if(OV&&ui.ovc){ ovSwap(true); setTimeout(()=>shareSheet(t),260); } else shareSheet(t); };
+
+/* ================= YEDEK ================= */
+function backupJSON(){ const o={...S}; delete o.clip; delete o.lastClip; return JSON.stringify(o,null,1); }
+function backupNow(manual){
+  let ok=false; const j=backupJSON();
+  if(OV&&Android.backup){ try{ ok=!!Android.backup(j); }catch(e){} }
+  else { try{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([j],{type:'application/json'})); a.download='nova-hub-yedek-'+new Date().toISOString().slice(0,10)+'.json'; a.click(); ok=true; }catch(e){} }
+  if(ok){ S.bk=S.bk||{}; S.bk.last=Date.now(); save(); }
+  if(manual||!ok) toast(ok?(OV?'Yedeklendi: İndirilenler/NOVA ✓':'Yedek indirildi ✓'):'Yedeklenemedi');
+  return ok;
+}
+function autoBackup(){ const b=S.bk; if(!OV||!b||!b.on) return; if(Date.now()-(b.last||0)>(b.days||1)*864e5) backupNow(false); }
+function applyBackup(txt){
+  try{ const o=JSON.parse(txt); if(!o.sections) throw 0; const keep=S.clip; S=o; S.clip=keep; lockVault(); closeSheet(); render(); toast('Geri yüklendi ✓'); }catch(e){ toast('Geçersiz yedek dosyası'); }
+}
+window.__restore=t=>{ if(t) applyBackup(t); };
+function restoreFile(){
+  if(OV&&Android.pickBackup){ Android.pickBackup(); return; }
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='.json,application/json';
+  inp.onchange=()=>{ const f=inp.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>applyBackup(rd.result); rd.readAsText(f); }; inp.click();
+}
+
+/* ================= PAROLA ÜRETİCİ ================= */
+function genPass(L){
+  const sets=['abcdefghijkmnpqrstuvwxyz','ABCDEFGHJKLMNPQRSTUVWXYZ','23456789','!@#$%^&*-_=+?'], all=sets.join('');
+  const rnd=n=>{ const a=new Uint32Array(1); let x; do{ crypto.getRandomValues(a); x=a[0]; }while(x>=4294967296-(4294967296%n)); return x%n; };
+  const out=sets.map(x=>x[rnd(x.length)]); while(out.length<L) out.push(all[rnd(all.length)]);
+  for(let i=out.length-1;i>0;i--){ const j=rnd(i+1); [out[i],out[j]]=[out[j],out[i]]; } return out.join('');
+}
+
+/* ================= HAZIR SİMGELER ================= */
+const PRESETS=[['zap','#ffb347','#ff5e62'],['moon','#7f7fd5','#2b1b5a'],['star','#f7e07a','#c77d0a'],['heart','#ff6b9d','#8e1740'],['shield','#46e0a8','#0d4d49'],['sun','#ffd34e','#f2672a'],['gamepad','#4f7cff','#1a1f6b'],['music','#c471ed','#4a1d7a']];
+const presetURI=([k,c1,c2])=>'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient><radialGradient id="h" cx=".3" cy=".25" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect width="96" height="96" fill="url(#g)"/><rect width="96" height="96" fill="url(#h)"/><g transform="translate(24 24) scale(2)" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</g></svg>`);
+
+/* ================= PARMAK İZİ ================= */
+function bioEnable(cb){
+  if(!S.vault){ toast('Önce Şifreler’de bir kayıt ekleyip PIN oluştur'); return cb(false); }
+  if(OV&&Android.bioAvailable&&!Android.bioAvailable()){ toast('Bu cihazda parmak izi desteklenmiyor'); return cb(false); }
+  sheet('Parmak izi ile kasa',`<p class="hint" style="margin-top:0">Kasa PIN’ini bir kez gir. Sonra şifreleri parmak iziyle açabilirsin. PIN cihazın güvenli deposunda saklanır.</p>
+    <label class="lb">Kasa PIN’i</label><input class="inp" id="bp" type="password" autocomplete="off">
+    <div class="row"><button class="btn" id="no">Vazgeç</button><button class="btn pri" id="ok">Etkinleştir</button></div>`,
+  r=>{
+    $('#no',r).onclick=()=>{ closeSheet(); cb(false); };
+    $('#ok',r).onclick=async()=>{ const p=$('#bp',r).value; const old=vaultKey;
+      try{ vaultKey=await derive(p,unb64(S.vault.salt)); await decObj(S.vault.check); vaultKey=old; }catch(e){ vaultKey=old; return toast('Yanlış PIN'); }
+      if(OV&&Android.bioSave) Android.bioSave(p); else ui.bioPin=p;
+      S.bio=true; save(); closeSheet(); toast('Parmak izi açık ✓'); cb(true); };
+    setTimeout(()=>$('#bp',r).focus(),50);
+  });
+}
+window.__bioPin=p=>{ if(ui.vaultTry&&p) ui.vaultTry(p); };
+window.__bioFail=()=>toast('Doğrulanamadı');
+
 /* ================= TEMA / AYAR SHEET ================= */
 function themeSheet(){
   const card=i=>{ const t=THEMES[i]; return `<button class="th ${i===S.theme?'on':''}" data-i="${i}" style="--a:${t[1]};--c1:${t[2]};--c2:${t[3]};--b:${t[4]}"><span class="sw"><span class="mk"></span><span class="ln l1"></span><span class="ln l2"></span><span class="bt"></span></span><small>${t[0]}</small></button>`; };
   const classic=THEMES.map((_,i)=>i).filter(i=>!NEW_THEMES.includes(i));
   sheet('Tema seç (30)',`<div class="gh" style="margin-top:0">Yeni · doğal ve koyu tonlar</div><div class="themes">${NEW_THEMES.map(card).join('')}</div><div class="gh">Klasik</div><div class="themes">${classic.map(card).join('')}</div>`,
   r=>r.addEventListener('click',e=>{ const b=e.target.closest('.th'); if(!b) return; S.theme=+b.dataset.i; r.querySelectorAll('.th').forEach(x=>x.classList.toggle('on',x===b)); render(); }));
+}
+const segH=(id,opts,cur)=>`<div class="seg" id="${id}">${opts.map(([v,l])=>`<button type="button" data-v="${v}" class="${String(cur)===String(v)?'on':''}">${l}</button>`).join('')}</div>`;
+function segBind(r,id,fn){ const el=$('#'+id,r); if(!el) return; el.onclick=e=>{ const b=e.target.closest('button'); if(!b) return; el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); fn(b.dataset.v); }; }
+const HR=(id,cur)=>`<select class="inp" id="${id}">${Array.from({length:24},(_,i)=>`<option value="${i}" ${i===cur?'selected':''}>${String(i).padStart(2,'0')}:00</option>`).join('')}</select>`;
+const TSEL=(id,cur)=>`<select class="inp" id="${id}">${THEMES.map((t,i)=>`<option value="${i}" ${i===cur?'selected':''}>${t[0]}</option>`).join('')}</select>`;
+function settings2HTML(){
+  const a=S.auto||{on:0,day:S.theme,night:25,from:7,to:19}, bk=S.bk||{};
+  return `<label class="lb">Hazır simgeler</label>
+    <div class="presets" id="pr"><button data-p="-1" class="${!S.orbImg?'on':''}"><img src="${TIGER}" alt=""></button>${PRESETS.map((p,i)=>{ const u=presetURI(p); return `<button data-p="${i}" class="${S.orbImg===u?'on':''}"><img src="${u}" alt=""></button>`; }).join('')}</div>
+    <label class="lb">Simge boyutu</label>${segH('os_s',[[0.72,'Küçük'],[0.86,'Orta'],[1,'Normal']],S.orbSize??1)}
+    <label class="lb">Otomatik tema (gündüz / gece)</label>${segH('at_on',[[0,'Kapalı'],[1,'Açık']],a.on?1:0)}
+    <div id="at_box" style="${a.on?'':'display:none'}">
+      <div class="two" style="margin-top:8px"><div><label class="lb" style="margin-top:4px">Gündüz teması</label>${TSEL('at_d',a.day)}</div><div><label class="lb" style="margin-top:4px">Gece teması</label>${TSEL('at_n',a.night)}</div></div>
+      <div class="two"><div><label class="lb">Gündüz başlar</label>${HR('at_f',a.from)}</div><div><label class="lb">Gece başlar</label>${HR('at_t',a.to)}</div></div>
+    </div>
+    <label class="lb">Düzen</label>
+    ${segH('fv',[[1,'Sık kullanılanlar açık'],[0,'Kapalı']],S.favOff?0:1)}
+    <div class="row"><button class="btn" id="s_sort">⇅ Sırala</button><button class="btn" id="s_clip">${ico('clock')} Pano geçmişi</button></div>
+    <label class="lb">Pano geçmişi kaydı</label>${segH('cl_on',[[1,'Açık'],[0,'Kapalı']],S.clipOff?0:1)}
+    <label class="lb">Parmak izi ile kasa</label>${segH('bio_on',[[0,'Kapalı'],[1,'Açık']],S.bio?1:0)}
+    <label class="lb">Şifre kopyalanınca panoyu temizle</label>${segH('clr',[[0,'Kapalı'],[15,'15 sn'],[30,'30 sn'],[60,'60 sn']],S.clearSec??30)}
+    <label class="lb">Otomatik yedek</label>${segH('bk_on',[[0,'Kapalı'],[1,'Açık']],bk.on?1:0)}
+    <div id="bk_box" style="${bk.on?'':'display:none'};margin-top:8px">${segH('bk_d',[[1,'Her gün'],[3,'3 günde'],[7,'Haftalık']],bk.days||1)}</div>
+    <div class="row"><button class="btn" id="bk_now">${ico('download')} Şimdi yedekle</button><button class="btn" id="bk_res">${ico('upload')} Dosyadan yükle</button></div>
+    <p class="hint" id="bk_info">${bk.last?'Son yedek: '+ago(bk.last)+' önce. ':'Henüz yedek yok. '}Yedek İndirilenler/NOVA klasörüne yazılır; uygulamayı silsen bile kalır.</p>
+    ${OV?'':`<div class="row"><button class="btn" id="s_shr">↗ Paylaş menüsünü dene (önizleme)</button></div>`}`;
+}
+function bindSettings2(r){
+  $('#pr',r).onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const i=+b.dataset.p;
+    if(i<0) delete S.orbImg; else S.orbImg=presetURI(PRESETS[i]);
+    $('#pr',r).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); $('#os_img',r).src=S.orbImg||TIGER; render(); };
+  segBind(r,'os_s',v=>{ S.orbSize=+v; applyTheme(); save(); previewIdle(); });
+  const at=()=>{ S.auto={on:S.auto?.on?1:0,day:+$('#at_d',r).value,night:+$('#at_n',r).value,from:+$('#at_f',r).value,to:+$('#at_t',r).value}; render(); };
+  segBind(r,'at_on',v=>{ if(!S.auto) S.auto={on:0,day:S.theme,night:25,from:7,to:19}; S.auto.on=+v; $('#at_box',r).style.display=+v?'':'none'; at(); });
+  ['at_d','at_n','at_f','at_t'].forEach(id=>$('#'+id,r).onchange=at);
+  segBind(r,'fv',v=>{ S.favOff=!+v; if(S.favOff&&S.active==='fav') S.active=S.sections[0].id; render(); });
+  $('#s_sort',r).onclick=()=>sortSheet('sec'); $('#s_clip',r).onclick=clipSheet;
+  segBind(r,'cl_on',v=>{ S.clipOff=!+v; save(); });
+  segBind(r,'bio_on',v=>{ if(+v) bioEnable(ok=>{ if(!ok){ S.bio=false; save(); } }); else { S.bio=false; ui.bioPin=null; try{ Android.bioClear&&Android.bioClear(); }catch(e){} save(); toast('Parmak izi kapalı'); } });
+  segBind(r,'clr',v=>{ S.clearSec=+v; save(); });
+  segBind(r,'bk_on',v=>{ S.bk=S.bk||{}; S.bk.on=+v; if(!S.bk.days) S.bk.days=1; $('#bk_box',r).style.display=+v?'':'none'; save(); if(+v) autoBackup(); });
+  segBind(r,'bk_d',v=>{ S.bk=S.bk||{}; S.bk.days=+v; save(); });
+  $('#bk_now',r).onclick=()=>{ if(backupNow(true)) $('#bk_info',r).textContent='Son yedek: şimdi.'; };
+  $('#bk_res',r).onclick=restoreFile;
+  const sh=$('#s_shr',r); if(sh) sh.onclick=()=>{ closeSheet(); setTimeout(()=>shareSheet('https://www.imdb.com/title/tt0111161 Esaretin Bedeli harika bir film'),150); };
 }
 function settingsSheet(){
   sheet('Ayarlar',`
@@ -816,7 +1048,8 @@ function settingsSheet(){
     <label class="lb">Boşta kalınca şeffaflaş</label>
     <div class="seg" id="os_t">${[[0,'Kapalı'],[3,'3 sn'],[5,'5 sn'],[10,'10 sn'],[30,'30 sn']].map(([v,l])=>`<button data-v="${v}" class="${(S.idleSec??8)===v||(v===10&&(S.idleSec??8)===8)?'on':''}">${l}</button>`).join('')}</div>
     <p class="hint">Simgeye dokununca normal görünürlüğe döner.</p>
-    <label class="lb">Yedek</label>
+    ${settings2HTML()}
+    <label class="lb">Elle yedek / aktarım</label>
     <div class="row t0"><button class="btn" id="s_ex">${ico('download')} Dışa aktar</button><button class="btn" id="s_im">${ico('upload')} İçe aktar</button></div>
     <p class="hint">Yedekte şifreler zaten şifreli kalır. Veriler yalnızca bu cihazda saklanır.</p>
     ${OV?'<div class="row"><button class="btn" id="s_qt">⏻ Yüzen simgeyi kapat</button></div>':''}<div class="row"><button class="btn dng" id="s_rs">Her şeyi sıfırla</button></div>`,
@@ -835,6 +1068,7 @@ function settingsSheet(){
     $('#s_im',r).onclick=()=>sheet('İçe aktar',`<label class="lb">Yedek JSON</label><textarea class="inp" id="imp" placeholder="Yedeği buraya yapıştır…"></textarea><div class="row"><button class="btn pri" id="go">İçe aktar</button></div>`,
       rr=>$('#go',rr).onclick=()=>{ try{ const o=JSON.parse($('#imp',rr).value); if(!o.sections) throw 0; S=o; lockVault(); closeSheet(); render(); toast('İçe aktarıldı ✓'); }catch(e){ toast('Geçersiz yedek'); } });
     const rs=$('#s_rs',r); let a=false; rs.onclick=()=>{ if(!a){ a=true; rs.textContent='Emin misin? Tekrar dokun'; return; } LS.del('nova.hub.v1'); S=defaults(); lockVault(); closeSheet(); render(); };
+    bindSettings2(r);
   });
 }
 
@@ -873,7 +1107,7 @@ function ovSwap(e){ document.body.classList.add('swap'); Android.setExpanded(e);
 function setRail(on,defer){
   if(OV){
     clearTimeout(ovT);
-    if(on){ ovSwap(true); ovT=setTimeout(()=>{ ui.rail=true; apply(); },160); return; }
+    if(on){ ovSwap(true); ovT=setTimeout(()=>{ ui.rail=true; apply(); autoClip(); autoBackup(); },160); return; }
     ui.rail=false; ui.menu=false; ui.panel=false; apply();
     if(!defer) ovT=setTimeout(()=>ovSwap(false),380);
     return;
@@ -890,7 +1124,7 @@ ui.rail=false; ui.menu=false; ui.panel=false;
 $('#orbImg').src=TIGER; $('#hdrImg').src=TIGER; $('#usrImg').src=TIGER;
 $('#srcIco').innerHTML=ico('search'); $('#menuClose').innerHTML=ico('x');
 $('#qTheme').innerHTML=`${ico('palette')}Tema`; $('#qSet').innerHTML=`${ico('sliders')}Ayarlar`;
-$('#addBtn').onclick=typePicker;
+$('#addBtn').onclick=typePicker; $('#clipBtn').innerHTML=ico('clock'); $('#clipBtn').onclick=clipSheet;
 $('#scrim').onclick=()=>{ if(ui.menu||ui.panel){ ui.menu=false; ui.panel=false; apply(); } else setRail(false); };
 $('#menuClose').onclick=()=>{ ui.menu=false; apply(); };
 $('#qTheme').onclick=themeSheet; $('#qSet').onclick=settingsSheet; $('#userCard').onclick=settingsSheet;
@@ -936,7 +1170,7 @@ $('#q').addEventListener('keydown',e=>{ if(e.key==='Enter') e.target.blur(); });
 /* bölüm sayfası */
 $('#panel').addEventListener('click',e=>{
   const a=e.target.closest('[data-act]');
-  if(a){ const k=a.dataset.act; if(k==='back') return showMenu(); if(k==='closeall'){ ui.panel=false; return apply(); } if(k==='editsec') return sectionForm(curSec()); }
+  if(a){ const k=a.dataset.act; if(k==='back') return showMenu(); if(k==='closeall'){ ui.panel=false; return apply(); } if(k==='editsec'){ if(curSec().virtual) return; return sectionForm(curSec()); } }
   if(pLP){ pLP=false; return; }
   const c=e.target.closest('[data-id]'); if(!c) return; const f=find(c.dataset.id); if(!f) return;
   if(e.target.closest('[data-more]')) return moreMenu(f.it);
@@ -950,8 +1184,9 @@ $('#panel').addEventListener('pointerdown',e=>{ const c=e.target.closest('[data-
 $('#pasteBtn').onclick=async()=>{
   let t=''; try{ t=(OV&&Android.paste)?Android.paste():await navigator.clipboard.readText(); }catch(e){}
   if(!t||!t.trim()) return toast('Pano boş veya okunamadı');
+  addClip(t);
   const url=/^https?:\/\/\S+$/i.test(t.trim());
-  curSec().items.unshift(url?{id:uid(),type:'link',title:hostOf(t.trim()),url:t.trim(),icon:''}:{id:uid(),type:'snip',title:t.trim().slice(0,22),text:t,icon:'copy'});
+  (S.active==='fav'?S.sections[0]:curSec()).items.unshift(url?{id:uid(),type:'link',title:hostOf(t.trim()),url:t.trim(),icon:''}:{id:uid(),type:'snip',title:t.trim().slice(0,22),text:t,icon:'copy'});
   render(); toast(url?'Link eklendi ✓':'Metin eklendi ✓');
 };
 
@@ -970,5 +1205,5 @@ window.__back=()=>{
 };
 window.__collapse=()=>{ closeSheet(); if(ui.rail) setRail(false); };
 
-render();
+render(); setInterval(()=>{ if(S.auto&&S.auto.on) applyTheme(); },60000); setTimeout(autoBackup,1500);
 </script>

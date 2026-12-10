@@ -18,7 +18,7 @@ public class PickActivity extends Activity {
         super.onCreate(b);
         if (b == null) {
             Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-            i.setType("image/*");
+            i.setType(backup() ? "*/*" : "image/*");
             i.addCategory(Intent.CATEGORY_OPENABLE);
             try {
                 startActivityForResult(i, 7);
@@ -28,17 +28,34 @@ public class PickActivity extends Activity {
         }
     }
 
+    private boolean backup() {
+        return "backup".equals(getIntent().getStringExtra("mode"));
+    }
+
+    private String readText(Uri u) throws Exception {
+        try (InputStream in = getContentResolver().openInputStream(u)) {
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0 && bo.size() < 8 * 1024 * 1024) bo.write(buf, 0, n);
+            return bo.toString("UTF-8");
+        }
+    }
+
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         String out = null;
         if (res == RESULT_OK && data != null && data.getData() != null) {
             try {
-                out = encode(data.getData());
+                out = backup() ? readText(data.getData()) : encode(data.getData());
             } catch (Throwable ignored) {
             }
         }
         OverlayService.pickDone();
-        if (out != null) OverlayService.deliverImage(out);
+        if (out != null) {
+            if (backup()) OverlayService.deliverRestore(out);
+            else OverlayService.deliverImage(out);
+        }
         finish();
     }
 

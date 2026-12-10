@@ -26,6 +26,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        handleShare(getIntent());
 
         if (Settings.canDrawOverlays(this)) {
             // izin zaten var: simgeyi başlat ve çık
@@ -80,6 +81,27 @@ public class MainActivity extends Activity {
         box.addView(btn, lp);
 
         setContentView(box);
+    }
+
+    private void handleShare(Intent in) {
+        try {
+            if (in != null && Intent.ACTION_SEND.equals(in.getAction())) {
+                String t = in.getStringExtra(Intent.EXTRA_TEXT);
+                if (t != null && t.trim().length() > 0) OverlayService.deliverShared(t);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent in) {
+        super.onNewIntent(in);
+        setIntent(in);
+        handleShare(in);
+        if (Settings.canDrawOverlays(this)) {
+            startOverlay();
+            finish();
+        }
     }
 
     @Override
