@@ -76,19 +76,19 @@ public class OverlayService extends Service {
 
     private void startFg() {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        nm.createNotificationChannel(new NotificationChannel("td", "Tube Dock", NotificationManager.IMPORTANCE_LOW));
+        nm.createNotificationChannel(new NotificationChannel("td", "Dark Tube", NotificationManager.IMPORTANCE_LOW));
         PendingIntent stop = PendingIntent.getService(this, 1, new Intent(this, OverlayService.class).setAction(ACT_STOP),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification n = new Notification.Builder(this, "td")
                 .setSmallIcon(R.drawable.ic_stat)
-                .setContentTitle("Tube Dock")
+                .setContentTitle("Dark Tube")
                 .setContentText("Yüzen pencere açık")
                 .setOngoing(true)
                 .addAction(new Notification.Action.Builder(null, "Kapat", stop).build())
                 .build();
         startForeground(7, n);
         if (wl == null) {
-            wl = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tubedock:play");
+            wl = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "darktube:play");
             wl.setReferenceCounted(false);
             wl.acquire(6 * 60 * 60 * 1000L);
         }
@@ -148,6 +148,13 @@ public class OverlayService extends Service {
                 return h != null && !(h.endsWith("youtube.com") || h.endsWith("google.com") || h.endsWith("gstatic.com") || h.endsWith("youtu.be"));
             }
             @Override
+            public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                if (adsOn && isAdUrl(r.getUrl())) {
+                    return new android.webkit.WebResourceResponse("text/plain", "utf-8", new java.io.ByteArrayInputStream(new byte[0]));
+                }
+                return super.shouldInterceptRequest(v, r);
+            }
+            @Override
             public void onPageStarted(WebView v, String u, android.graphics.Bitmap f) { inject(); }
             @Override
             public void onPageFinished(WebView v, String u) {
@@ -175,6 +182,16 @@ public class OverlayService extends Service {
 
         dock.loadUrl("file:///android_asset/index.html");
         yt.loadUrl("https://m.youtube.com/");
+    }
+
+    private static boolean isAdUrl(android.net.Uri u) {
+        String h = u.getHost() == null ? "" : u.getHost();
+        String p = u.getPath() == null ? "" : u.getPath();
+        if (h.contains("doubleclick.net") || h.contains("googlesyndication.com") || h.contains("googleadservices.com")
+                || h.contains("adservice.google") || h.contains("imasdk.googleapis.com") || h.contains("moatads.com")) return true;
+        if (h.endsWith("youtube.com") && (p.startsWith("/pagead/") || p.startsWith("/api/stats/ads") || p.startsWith("/ptracking")
+                || p.contains("/get_midroll_info") || p.contains("/generate_204_ad") || p.startsWith("/pcs/activeview"))) return true;
+        return false;
     }
 
     private void inject() {
@@ -330,8 +347,9 @@ public class OverlayService extends Service {
         }
 
         @JavascriptInterface
-        public void state(String title, double c, double dur, boolean playing) {
-            String code = "window.__media&&__media(" + JSONObject.quote(title) + "," + c + "," + dur + "," + playing + ")";
+        public void state(String title, String artist, String vid, double c, double dur, boolean playing) {
+            String code = "window.__media&&__media(" + JSONObject.quote(title) + "," + JSONObject.quote(artist) + ","
+                    + JSONObject.quote(vid) + "," + c + "," + dur + "," + playing + ")";
             js(dock, code);
             js(pweb, code);
         }

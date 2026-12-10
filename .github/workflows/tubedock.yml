@@ -1,4 +1,4 @@
-name: Tube Dock APK
+name: Dark Tube APK
 
 on:
   push:
@@ -31,12 +31,12 @@ jobs:
         run: gradle --no-daemon --stacktrace assembleRelease
 
       - name: Prepare APK
-        run: cp app/build/outputs/apk/release/app-release.apk TubeDock.apk
+        run: cp app/build/outputs/apk/release/app-release.apk DarkTube.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: TubeDock-apk
-          path: tubedock/TubeDock.apk
+          name: DarkTube-apk
+          path: tubedock/DarkTube.apk
 
       # Ayrı bir etiket kullanılır: NOVA Hub'ın "latest" sürümüne dokunmaz.
       - name: Publish pre-release (tubedock-latest)
@@ -44,4 +44,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release delete tubedock-latest -y --cleanup-tag || true
-          gh release create tubedock-latest TubeDock.apk --prerelease --title "Tube Dock (latest)" --notes "Dal: tubedock - ${{ github.sha }}" --target "${{ github.sha }}"
+          gh release create tubedock-latest DarkTube.apk --prerelease --title "Dark Tube (latest)" --notes "Dal: tubedock - ${{ github.sha }}" --target "${{ github.sha }}"
