@@ -78,6 +78,18 @@ public class OverlayService extends Service {
         if (i != null) i.js("window.__imgPicked&&__imgPicked(" + JSONObject.quote(d == null ? "" : d) + ")");
     }
 
+    private boolean hidden = false;
+    static void pickDone() {
+        final OverlayService i = inst;
+        if (i == null) return;
+        i.ui.post(() -> {
+            if (i.hidden && i.root != null) {
+                try { i.wm.addView(i.root, i.lp); } catch (Exception ignored) { }
+                i.hidden = false;
+            }
+        });
+    }
+
     private WindowManager wm;
     private Root root;
     private WebView web;
@@ -308,7 +320,7 @@ public class OverlayService extends Service {
         running = false;
         inst = null;
         try {
-            if (root != null) wm.removeView(root);
+            if (root != null && !hidden) wm.removeView(root);
         } catch (Exception ignored) {
         }
         if (web != null) {
@@ -417,6 +429,10 @@ public class OverlayService extends Service {
         public void pickImage() {
             ui.post(() -> {
                 try {
+                    if (!hidden && root != null) {
+                        wm.removeView(root);
+                        hidden = true;
+                    }
                     Intent i = new Intent(OverlayService.this, PickActivity.class);
                     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     startActivity(i);

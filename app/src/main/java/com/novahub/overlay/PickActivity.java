@@ -37,8 +37,15 @@ public class PickActivity extends Activity {
             } catch (Throwable ignored) {
             }
         }
+        OverlayService.pickDone();
         if (out != null) OverlayService.deliverImage(out);
         finish();
+    }
+
+    @Override
+    protected void onDestroy() {
+        OverlayService.pickDone();
+        super.onDestroy();
     }
 
     private String encode(Uri u) throws Exception {
