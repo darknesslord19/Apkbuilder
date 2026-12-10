@@ -168,7 +168,7 @@
   .toast.on{opacity:1;transform:translate(-50%,0)}
   /* ===== YÜZEN (APK) MODU ===== */
   html.ov,body.ov{background:transparent!important}
-  body.ovc .orb{left:12px!important;top:12px!important;transition:none!important}
+  body.ovc .orb{left:12px!important;top:12px!important;transition:none!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 75%,#fff),0 2px 6px rgba(0,0,0,.35)!important}
   body.ovc .scrim{display:none!important}
   body.swap .orb{opacity:0!important;transition:none!important}
   .tile img.ai{width:34px;height:34px;border-radius:9px}
@@ -380,6 +380,13 @@ function layout(){
   const up = y > vh()*0.55; p.classList.toggle('up',up);
   if(!up){ p.style.top=(y-6)+'px'; p.style.bottom='auto'; p.style.maxHeight=(vh()-(y-6)-8)+'px'; p.style.transformOrigin='top center'; }
   else   { p.style.bottom=(vh()-(y+ORB+6))+'px'; p.style.top='auto'; p.style.maxHeight=(y+ORB+6-8)+'px'; p.style.transformOrigin='bottom center'; }
+  /* menü ve sayfa: çubukla aynı hizada başlar */
+  const ph=p.offsetHeight||Math.round(vh()*0.6), mn=$('#menu'), pn=$('#panel');
+  for(const [el,fixedH] of [[mn,false],[pn,true]]){
+    if(!up){ el.style.top=(y-6)+'px'; el.style.bottom='auto'; el.style.maxHeight=(vh()-(y-6)-8)+'px'; }
+    else   { el.style.bottom=(vh()-(y+ORB+6))+'px'; el.style.top='auto'; el.style.maxHeight=(y+ORB+6-8)+'px'; }
+    el.style.height=fixedH?ph+'px':'auto';
+  }
 }
 
 /* ================= RENDER ================= */
@@ -438,7 +445,7 @@ function renderPill(){
     `<button class="ib dim" ${D()} data-act="theme" aria-label="Tema">${ico('palette')}</button>`+
     `<button class="ib dim" ${D()} data-act="settings" aria-label="Ayarlar">${ico('sliders')}</button>`;
 }
-function render(){ applyTheme(); layout(); renderPill(); renderMenu(); renderPanel(); save(); }
+function render(){ applyTheme(); renderPill(); layout(); renderMenu(); renderPanel(); save(); }
 
 /* ================= SHEET ================= */
 function sheet(title, body, mount){
