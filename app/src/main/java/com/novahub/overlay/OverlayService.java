@@ -648,7 +648,10 @@ public class OverlayService extends Service {
         public void openUrl(final String url) {
             ui.post(() -> {
                 try {
-                    Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                    String act = Intent.ACTION_VIEW;
+                    if (url.startsWith("sms:") || url.startsWith("smsto:")) act = Intent.ACTION_SENDTO;
+                    else if (url.startsWith("tel:")) act = Intent.ACTION_DIAL;
+                    Intent i = new Intent(act, Uri.parse(url));
                     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     startActivity(i);
                 } catch (Exception ex) {
