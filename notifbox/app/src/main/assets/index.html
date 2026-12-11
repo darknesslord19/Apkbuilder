@@ -152,15 +152,14 @@ function inbox(){
  if(S.perm&&S.conn&&!S.batt)h+='<div class="card"><div class="name">Arka planda kapanabilir</div><p class="sub">Pil kısıtlaması açık olduğu için telefon uygulamayı kapatabilir. O zaman bildirimler üst panelde kalır.</p><button class="btn" data-act="batt">Pil kısıtlamasını kaldır</button></div>';
  if(!S.apps.length)h+='<div class="empty">Henüz uygulama seçmedin.<br>Bildirimlerini toplamak istediğin uygulamaları seç.</div><button class="btn" data-act="add-open">Uygulama seç</button>';
  else if(!list.length)h+='<div class="empty">Henüz bildirim yok.<br>Seçtiğin uygulamalardan gelenler burada toplanır.</div>';
- var pins=S.pins.filter(function(k){return AC.m[k]&&appOf(AC.m[k].p)});
- if(pins.length){h+='<h2>Sabitlenenler</h2>';pins.forEach(function(k){h+=convRow(AC.m[k],true)})}
  list.forEach(function(a){
   var l=by[a.p],open=openPkg===a.p;
   h+='<div class="card"><button class="row dh" data-act="drawer" data-v="'+esc(a.p)+'" aria-expanded="'+open+'">'+ico(a)+'<div class="grow"><div class="name">'+esc(a.label)+'</div>'+(open?'':'<div class="sub pv">'+esc(l[0].who)+(l[0].who&&l[0].txt?': ':'')+esc(l[0].txt)+'</div>')+'</div><span class="badge">'+l.length+'</span>CHEVMARK</button>';
   if(open){
    if(S.group){
-    var cs=AC.order.filter(function(k){return AC.m[k].p===a.p}).sort(function(x,y){return (isPin(y)?1:0)-(isPin(x)?1:0)});
-    h+='<div class="dbody">'+cs.map(function(k){return convRow(AC.m[k],false)}).join("")+
+    var cs=AC.order.filter(function(k){return AC.m[k].p===a.p}),pn=cs.filter(isPin),rest=cs.filter(function(k){return!isPin(k)});
+    var rows=function(ks){return ks.map(function(k){return convRow(AC.m[k],false)}).join("")};
+    h+='<div class="dbody">'+(pn.length?'<h2>Sabitlenenler</h2>'+rows(pn)+(rest.length?'<h2>Diğer sohbetler</h2>':''):'')+rows(rest)+
     '<div class="row"><button class="btn ghost sm grow" data-act="openapp" data-v="'+esc(a.p)+'">Uygulamayı aç</button><button class="btn ghost sm grow" data-act="clear-app" data-v="'+esc(a.p)+'">Hepsini temizle</button></div></div>'
    }else{
     h+='<div class="dbody">'+l.slice(0,100).map(function(x){return '<button class="msg" data-act="openitem" data-v="'+x.id+'" data-p="'+esc(x.p)+'" data-who="'+esc(x.who)+'"><b>'+esc(x.who)+'</b><span>'+esc(x.txt)+'</span><time>'+fmt(x.ts)+'</time></button>'}).join("")+
