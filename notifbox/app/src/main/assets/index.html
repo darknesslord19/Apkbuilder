@@ -74,6 +74,7 @@ h2{font-size:13px;color:var(--mute);font-weight:600}
 .pinic{display:inline-block;vertical-align:-2px;margin-right:6px}
 .pinrow{background:var(--panel)}
 h1{overflow-wrap:anywhere}
+.who{color:color-mix(in srgb,var(--ac1) 70%,#fff);font-weight:650}
 .sw2{width:32px;height:32px;border-radius:11px;background:var(--grad);flex:none}
 </style>
 </head>
@@ -168,13 +169,14 @@ function inbox(){
   h+='</div>'});
  el("v-inbox").innerHTML=h.split('CHEVMARK').join(CHEVSVG).split('PINMARK').join(PINSVG+' ')}
 
+function nameTxt(t){var m=/^([^:\n]{1,40}):\s([\s\S]*)$/.exec(t);return m?'<b class="who">'+esc(m[1])+':</b> '+esc(m[2]):esc(t)}
 function convPage(){
  var AC=allConvs(),cv=AC.m[detail],i=detail.indexOf("|"),p=detail.slice(0,i),c=detail.slice(i+1),a=appOf(p)||{label:p,icon:""},pn=isPin(detail),box=el("v-conv");
  var old=box.querySelector(".chat"),atBottom=!old||old.scrollHeight-old.scrollTop-old.clientHeight<80,keep=old?old.scrollTop:0;
  var l=cv?cv.l.slice().reverse():[];
  var h='<div class="row"><button class="btn ghost sm" data-act="back">‹ Geri</button><div class="grow"></div><button class="btn ghost sm" data-act="pin" data-v="'+esc(detail)+'">'+(pn?'Sabitlendi':'Sabitle')+'</button></div>'+
  '<div class="row"><div class="av">'+esc(c.charAt(0).toUpperCase())+'</div><div class="grow"><h1>'+esc(c)+'</h1><p class="sub">'+esc(a.label)+' · '+l.length+' mesaj</p></div></div>'+
- '<div class="chat">'+(l.length?l.map(function(x){return '<div class="bub"><span>'+esc(x.txt)+'</span><time>'+fmt(x.ts)+'</time></div>'}).join(""):'<div class="empty">Bu sohbette mesaj kalmadı.</div>')+'</div>'+
+ '<div class="chat">'+(l.length?l.map(function(x){return '<div class="bub"><span>'+nameTxt(x.txt)+'</span><time>'+fmt(x.ts)+'</time></div>'}).join(""):'<div class="empty">Bu sohbette mesaj kalmadı.</div>')+'</div>'+
  '<div class="row"><button class="btn ghost sm grow" '+(l.length?'data-act="openitem" data-v="'+cv.l[0].id+'" data-p="'+esc(p)+'" data-who="'+esc(c)+'"':'disabled')+'>Sohbeti aç</button><button class="btn ghost sm grow" data-act="clear-ids" data-v="'+(l.length?cv.l.map(function(x){return x.id}).join(","):"")+'">Temizle</button></div>';
  box.innerHTML=h;var ch=box.querySelector(".chat");if(ch)ch.scrollTop=atBottom?ch.scrollHeight:keep}
 
