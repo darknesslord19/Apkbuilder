@@ -75,6 +75,7 @@ h2{font-size:13px;color:var(--mute);font-weight:600}
 .pinrow{background:var(--panel)}
 h1{overflow-wrap:anywhere}
 .who{color:color-mix(in srgb,var(--ac1) 70%,#fff);font-weight:650}
+.chip{width:22px;height:22px;border-radius:8px;flex:none;border:1px solid rgba(255,255,255,.18)}
 .sw2{width:32px;height:32px;border-radius:11px;background:var(--grad);flex:none}
 </style>
 </head>
@@ -118,7 +119,7 @@ h1{overflow-wrap:anywhere}
 </div>
 
 <script>
-var TH=[["Gece","#6670bd"],["Okyanus","#2f7fc1"],["Zümrüt","#2e9d6e"],["Gül","#c2456a"],["Lavanta","#8b78d0"],["Gün batımı","#e0713f"],["Bakır","#b8693d"],["Bordo","#a02c48"],["Orman","#3f8a4a"],["Buz","#6fb8d8"],["Nane","#4fc3a1"],["Mürekkep","#3b4a8c"],["Kehribar","#d9962b"],["Şeftali","#e8896a"],["Toprak","#8a6a4a"],["Siber","#19c9d8"],["Kuzey ışığı","#3fd1a0"],["Zeytin altını","#a8a043"],["Pudra pembe","#d68fa6"],["Kiremit","#b5503a"],["Yağ yeşili","#7d9a3f"],["Şarap","#7a2840"],["Kızıl turuncu","#e0502a"],["Vista Blue","#7d9fd6"],["Mindaro","#c9e265"],["Cocoa Dust","#8a6b5c"],["Oat Silk","#c8b79a"],["Lavender Blush","#c9a8d8"],["Blush","#e2a0a8"],["Dun","#b09a78"],["Walnut Brown","#6b4a36"],["Moss","#6b7f4a"],["Eggshell","#d8cfb8"],["Vanilla","#e3d3a0"],["Rose Taupe","#8f6b73"],["Kömür","#4a4f5c"]];
+var TH=[["Gece","#6670bd"],["Okyanus","#2f7fc1"],["Zümrüt","#2e9d6e"],["Gül","#c2456a"],["Lavanta","#8b78d0"],["Gün batımı","#e0713f"],["Bakır","#b8693d"],["Bordo","#a02c48"],["Orman","#3f8a4a"],["Buz","#6fb8d8"],["Nane","#4fc3a1"],["Mürekkep","#3b4a8c"],["Kehribar","#d9962b"],["Şeftali","#e8896a"],["Toprak","#8a6a4a"],["Siber","#19c9d8"],["Kuzey ışığı","#3fd1a0"],["Zeytin altını","#a8a043"],["Pudra pembe","#d68fa6"],["Kiremit","#b5503a"],["Yağ yeşili","#7d9a3f"],["Şarap","#7a2840"],["Kızıl turuncu","#e0502a"],["Vista Blue","#7d9fd6"],["Mindaro","#c9e265"],["Cocoa Dust","#8a6b5c"],["Oat Silk","#c8b79a"],["Lavender Blush","#c9a8d8"],["Blush","#e2a0a8"],["Dun","#b09a78"],["Walnut Brown","#6b4a36"],["Moss","#6b7f4a"],["Eggshell","#d8cfb8"],["Vanilla","#e3d3a0"],["Rose Taupe","#8f6b73"],["Kömür","#4a4f5c"],["Grafit","#8794a8"],["Obsidyen","#8c7fb8"],["Petrol","#3d919e"],["Çelik","#5b84b8"],["Adaçayı","#8da27a"],["Pas","#b8724f"],["Antik altın","#b89b55"],["Mürdüm","#96587f"],["Çam","#4a8b6e"],["Mercan","#c4756b"],["Ardıç","#5f8f8b"],["Orkide","#a574b5"],["Kayısı","#d8935a"],["Hardal","#c2a83a"],["Yosun","#6a9a55"],["Lacivert","#3d57a5"],["Taş","#8a8578"],["Eflatun","#7a6bc4"],["Patina","#5aa59a"],["Kızılcık","#b5424e"]];
 var pend=null,detail=null,S={batt:true,keep:true,pins:[],hok:0,hfail:0,hinfo:"",group:true,perm:false,conn:false,seen:0,last:"",hide:true,theme:0,apps:[],items:[]},view="inbox",openPkg=null,INST=[],lastBg="";
 function el(i){return document.getElementById(i)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -204,7 +205,7 @@ function renderCat(){
  el("catalog").innerHTML=INST.filter(function(a){return!q||a.label.toLowerCase().indexOf(q)>-1}).map(function(a){
   return '<button class="opt" role="checkbox" aria-checked="'+(!!on[a.p])+'" data-act="toggle-app" data-v="'+esc(a.p)+'"><span class="dot chk"></span>'+ico(a)+'<span class="grow name">'+esc(a.label)+'</span></button>'}).join("")||'<p class="sub">Uygulama bulunamadı.</p>'}
 function renderThemes(){
- el("themes").innerHTML=TH.map(function(t,i){return '<button class="opt" role="radio" aria-checked="'+(i===(S.theme|0))+'" data-act="theme-pick" data-v="'+i+'"><span class="dot"></span><span class="grow">'+t[0]+'</span></button>'}).join("")}
+ el("themes").innerHTML=TH.map(function(t,i){return '<button class="opt" role="radio" aria-checked="'+(i===(S.theme|0))+'" data-act="theme-pick" data-v="'+i+'"><span class="dot"></span><span class="grow">'+t[0]+'</span><span class="chip" style="background:'+t[1]+'"></span></button>'}).join("")}
 
 var R={inbox:inbox,apps:apps,set:settings};
 function show(){
