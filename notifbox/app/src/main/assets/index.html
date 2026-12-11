@@ -60,12 +60,19 @@ h1{font-size:20px;font-weight:650}
 .sub-card{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .cbody{display:flex;flex-direction:column;gap:8px;max-height:44vh;overflow-y:auto}
 .msg.in{background:var(--panel)}
+[hidden]{display:none!important}
+h2{font-size:13px;color:var(--mute);font-weight:600}
+.chat{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 0}
+.bub{align-self:flex-start;max-width:92%;background:var(--panel);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.bub span{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.bub time{font-size:11px;color:var(--mute)}
+.pinic{width:14px;height:14px;color:var(--ac1);flex:none}
 .sw2{width:32px;height:32px;border-radius:11px;background:var(--grad);flex:none}
 </style>
 </head>
 <body>
 <div class="app">
-  <nav class="tabs" role="tablist" aria-label="Bölümler">
+  <nav class="tabs" id="nav" role="tablist" aria-label="Bölümler">
     <button class="tab" role="tab" aria-selected="false" data-act="tab" data-v="apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/></svg>Uygulamalar</button>
     <button class="tab" role="tab" aria-selected="true" data-act="tab" data-v="inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/></svg>Gelen Kutusu</button>
     <button class="tab" role="tab" aria-selected="false" data-act="tab" data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Ayarlar</button>
@@ -73,6 +80,7 @@ h1{font-size:20px;font-weight:650}
   <section class="view" id="v-inbox"></section>
   <section class="view" id="v-apps" hidden></section>
   <section class="view" id="v-set" hidden></section>
+  <section class="view" id="v-conv" hidden></section>
 </div>
 
 <div class="sheet" id="sheet" hidden>
@@ -103,7 +111,7 @@ h1{font-size:20px;font-weight:650}
 
 <script>
 var TH=[["Gece","#6670bd"],["Okyanus","#2f7fc1"],["Zümrüt","#2e9d6e"],["Gül","#c2456a"],["Lavanta","#8b78d0"],["Gün batımı","#e0713f"],["Bakır","#b8693d"],["Bordo","#a02c48"],["Orman","#3f8a4a"],["Buz","#6fb8d8"],["Nane","#4fc3a1"],["Mürekkep","#3b4a8c"],["Kehribar","#d9962b"],["Şeftali","#e8896a"],["Toprak","#8a6a4a"],["Siber","#19c9d8"],["Kuzey ışığı","#3fd1a0"],["Zeytin altını","#a8a043"],["Pudra pembe","#d68fa6"],["Kiremit","#b5503a"],["Yağ yeşili","#7d9a3f"],["Şarap","#7a2840"],["Kızıl turuncu","#e0502a"],["Vista Blue","#7d9fd6"],["Mindaro","#c9e265"],["Cocoa Dust","#8a6b5c"],["Oat Silk","#c8b79a"],["Lavender Blush","#c9a8d8"],["Blush","#e2a0a8"],["Dun","#b09a78"],["Walnut Brown","#6b4a36"],["Moss","#6b7f4a"],["Eggshell","#d8cfb8"],["Vanilla","#e3d3a0"],["Rose Taupe","#8f6b73"],["Kömür","#4a4f5c"]];
-var pend=null,openConv=null,S={group:true,perm:false,conn:false,seen:0,last:"",hide:true,theme:0,apps:[],items:[]},view="inbox",openPkg=null,INST=[],lastBg="";
+var pend=null,detail=null,S={pins:[],hok:0,hfail:0,hinfo:"",group:true,perm:false,conn:false,seen:0,last:"",hide:true,theme:0,apps:[],items:[]},view="inbox",openPkg=null,INST=[],lastBg="";
 function el(i){return document.getElementById(i)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function load(){try{S=JSON.parse(Native.state())}catch(e){}}
@@ -120,39 +128,51 @@ function fmt(ts){var d=new Date(ts),n=new Date(),p=function(x){return("0"+x).sli
  return d.toDateString()===n.toDateString()?t:p(d.getDate())+"."+p(d.getMonth()+1)+" "+t}
 function ico(a){return a.icon?'<div class="ico"><img alt="" src="'+a.icon+'"></div>':'<div class="ico">'+esc((a.label||"?").charAt(0).toUpperCase())+'</div>'}
 
+var CHEVSVG='<svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',PINSVG='<svg class="pinic" viewBox="0 0 24 24" fill="currentColor"><path d="M14 3l7 7-3 1-3 3 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 3-3z"/></svg>';
+function appOf(p){for(var i=0;i<S.apps.length;i++)if(S.apps[i].p===p)return S.apps[i];return null}
+function allConvs(){var m={},order=[];S.items.forEach(function(x){var c=x.conv||x.who||"?",k=x.p+"|"+c;if(!m[k]){m[k]={k:k,p:x.p,c:c,l:[]};order.push(k)}m[k].l.push(x)});return{m:m,order:order}}
+function isPin(k){return S.pins.indexOf(k)>-1}
+function convRow(cv,withApp){
+ var a=appOf(cv.p)||{label:cv.p,icon:""},lead=withApp?ico(a):'<div class="av">'+esc(cv.c.charAt(0).toUpperCase())+'</div>';
+ return '<button class="row dh sub-card" data-act="conv-open" data-v="'+esc(cv.k)+'">'+lead+'<div class="grow"><div class="name">'+(isPin(cv.k)?'PINMARK':'')+esc(cv.c)+'</div><div class="sub pv">'+(withApp?esc(a.label)+': ':'')+esc(cv.l[0].txt)+'</div></div><span class="badge">'+cv.l.length+'</span></button>'}
 function inbox(){
- var by={};S.items.forEach(function(x){(by[x.p]=by[x.p]||[]).push(x)});
+ var AC=allConvs(),by={};S.items.forEach(function(x){(by[x.p]=by[x.p]||[]).push(x)});
  var list=S.apps.filter(function(a){return by[a.p]}).sort(function(a,b){return by[b.p][0].id-by[a.p][0].id});
  var h='<div class="row"><div class="grow"><h1>Gelen Kutusu</h1><p class="sub">'+(S.hide?'Üst panel sessiz, her şey burada.':'Üst panel de bildirim gösteriyor.')+'</p></div>'+(list.length?'<button class="btn ghost sm" data-act="clear-all">Temizle</button>':'')+'</div>';
  if(!S.perm)h+='<div class="card"><div class="name">Bildirim erişimi gerekli</div><p class="sub">Bildirimleri yakalayabilmem için Bildirim Kutusu\'na erişim izni vermelisin.</p><button class="btn" data-act="perm">İzni aç</button></div>';
  else if(!S.conn)h+='<div class="card"><div class="name">Servis bağlı değil</div><p class="sub">İzin açık görünüyor ama servis çalışmıyor. Android bildirim erişimi ekranında Bildirim Kutusu\'nu kapatıp tekrar aç.</p><button class="btn" data-act="perm">Ekranı aç</button></div>';
  if(!S.apps.length)h+='<div class="empty">Henüz uygulama seçmedin.<br>Bildirimlerini toplamak istediğin uygulamaları seç.</div><button class="btn" data-act="add-open">Uygulama seç</button>';
  else if(!list.length)h+='<div class="empty">Henüz bildirim yok.<br>Seçtiğin uygulamalardan gelenler burada toplanır.</div>';
+ var pins=S.pins.filter(function(k){return AC.m[k]&&appOf(AC.m[k].p)});
+ if(pins.length){h+='<h2>Sabitlenenler</h2>';pins.forEach(function(k){h+='<div class="card" style="padding:8px">'+convRow(AC.m[k],true)+'</div>'})}
  list.forEach(function(a){
   var l=by[a.p],open=openPkg===a.p;
-  h+='<div class="card"><button class="row dh" data-act="drawer" data-v="'+esc(a.p)+'" aria-expanded="'+open+'">'+ico(a)+'<div class="grow"><div class="name">'+esc(a.label)+'</div>'+(open?'':'<div class="sub pv">'+esc(l[0].who)+(l[0].who&&l[0].txt?': ':'')+esc(l[0].txt)+'</div>')+'</div><span class="badge">'+l.length+'</span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>';
+  h+='<div class="card"><button class="row dh" data-act="drawer" data-v="'+esc(a.p)+'" aria-expanded="'+open+'">'+ico(a)+'<div class="grow"><div class="name">'+esc(a.label)+'</div>'+(open?'':'<div class="sub pv">'+esc(l[0].who)+(l[0].who&&l[0].txt?': ':'')+esc(l[0].txt)+'</div>')+'</div><span class="badge">'+l.length+'</span>CHEVMARK</button>';
   if(open){
    if(S.group){
-    var cv={},order=[];
-    l.forEach(function(x){var c=x.conv||x.who||"?";if(!cv[c]){cv[c]=[];order.push(c)}cv[c].push(x)});
-    h+='<div class="dbody">';
-    order.forEach(function(c){
-     var m=cv[c],key=a.p+"|"+c,o2=openConv===key;
-     h+='<div class="sub-card"><button class="row dh" data-act="conv" data-v="'+esc(key)+'" aria-expanded="'+o2+'"><div class="av">'+esc(c.charAt(0).toUpperCase())+'</div><div class="grow"><div class="name">'+esc(c)+'</div>'+(o2?'':'<div class="sub pv">'+esc(m[0].txt)+'</div>')+'</div><span class="badge">'+m.length+'</span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>';
-     if(o2){h+='<div class="cbody">'+m.slice(0,100).map(function(x){return '<button class="msg in" data-act="openitem" data-v="'+x.id+'" data-p="'+esc(x.p)+'" data-who="'+esc(c)+'"><span>'+esc(x.txt)+'</span><time>'+fmt(x.ts)+'</time></button>'}).join("")+
-      '<div class="row"><button class="btn ghost sm grow" data-act="openitem" data-v="'+m[0].id+'" data-p="'+esc(a.p)+'" data-who="'+esc(c)+'">Sohbeti aç</button><button class="btn ghost sm grow" data-act="clear-ids" data-v="'+m.map(function(x){return x.id}).join(",")+'">Temizle</button></div></div>'}
-     h+='</div>'});
-    h+='<div class="row"><button class="btn ghost sm grow" data-act="openapp" data-v="'+esc(a.p)+'">Uygulamayı aç</button><button class="btn ghost sm grow" data-act="clear-app" data-v="'+esc(a.p)+'">Hepsini temizle</button></div></div>'
+    var cs=AC.order.filter(function(k){return AC.m[k].p===a.p}).sort(function(x,y){return (isPin(y)?1:0)-(isPin(x)?1:0)});
+    h+='<div class="dbody">'+cs.map(function(k){return convRow(AC.m[k],false)}).join("")+
+    '<div class="row"><button class="btn ghost sm grow" data-act="openapp" data-v="'+esc(a.p)+'">Uygulamayı aç</button><button class="btn ghost sm grow" data-act="clear-app" data-v="'+esc(a.p)+'">Hepsini temizle</button></div></div>'
    }else{
     h+='<div class="dbody">'+l.slice(0,100).map(function(x){return '<button class="msg" data-act="openitem" data-v="'+x.id+'" data-p="'+esc(x.p)+'" data-who="'+esc(x.who)+'"><b>'+esc(x.who)+'</b><span>'+esc(x.txt)+'</span><time>'+fmt(x.ts)+'</time></button>'}).join("")+
-   '<div class="row"><button class="btn ghost sm grow" data-act="openapp" data-v="'+esc(a.p)+'">Uygulamayı aç</button><button class="btn ghost sm grow" data-act="clear-app" data-v="'+esc(a.p)+'">Bunu temizle</button></div></div>'
+    '<div class="row"><button class="btn ghost sm grow" data-act="openapp" data-v="'+esc(a.p)+'">Uygulamayı aç</button><button class="btn ghost sm grow" data-act="clear-app" data-v="'+esc(a.p)+'">Hepsini temizle</button></div></div>'
    }}
   h+='</div>'});
- el("v-inbox").innerHTML=h}
+ el("v-inbox").innerHTML=h.split('CHEVMARK').join(CHEVSVG).split('PINMARK').join(PINSVG+' ')}
+
+function convPage(){
+ var AC=allConvs(),cv=AC.m[detail],i=detail.indexOf("|"),p=detail.slice(0,i),c=detail.slice(i+1),a=appOf(p)||{label:p,icon:""},pn=isPin(detail),box=el("v-conv");
+ var old=box.querySelector(".chat"),atBottom=!old||old.scrollHeight-old.scrollTop-old.clientHeight<80,keep=old?old.scrollTop:0;
+ var l=cv?cv.l.slice().reverse():[];
+ var h='<div class="row"><button class="btn ghost sm" data-act="back">‹ Geri</button><div class="grow"></div><button class="btn ghost sm" data-act="pin" data-v="'+esc(detail)+'">'+(pn?'Sabitlendi':'Sabitle')+'</button></div>'+
+ '<div class="row"><div class="av">'+esc(c.charAt(0).toUpperCase())+'</div><div class="grow"><h1>'+esc(c)+'</h1><p class="sub">'+esc(a.label)+' · '+l.length+' mesaj</p></div></div>'+
+ '<div class="chat">'+(l.length?l.map(function(x){return '<div class="bub"><span>'+esc(x.txt)+'</span><time>'+fmt(x.ts)+'</time></div>'}).join(""):'<div class="empty">Bu sohbette mesaj kalmadı.</div>')+'</div>'+
+ '<div class="row"><button class="btn ghost sm grow" '+(l.length?'data-act="openitem" data-v="'+cv.l[0].id+'" data-p="'+esc(p)+'" data-who="'+esc(c)+'"':'disabled')+'>Sohbeti aç</button><button class="btn ghost sm grow" data-act="clear-ids" data-v="'+(l.length?cv.l.map(function(x){return x.id}).join(","):"")+'">Temizle</button></div>';
+ box.innerHTML=h;var ch=box.querySelector(".chat");if(ch)ch.scrollTop=atBottom?ch.scrollHeight:keep}
 
 function apps(){
  var h='<div><h1>Uygulamalar</h1><p class="sub">Bildirimleri toplanan uygulamalar.</p></div>';
- S.apps.forEach(function(a){h+='<div class="card"><div class="row">'+ico(a)+'<div class="grow"><div class="name">'+esc(a.label)+'</div><div class="sub" style="overflow:hidden;text-overflow:ellipsis">'+esc(a.p)+'</div></div><button class="btn ghost sm" data-act="rm-app" data-v="'+esc(a.p)+'">Kaldır</button></div></div>'});
+ S.apps.forEach(function(a){h+='<div class="card"><div class="row">'+ico(a)+'<div class="grow"><div class="name">'+esc(a.label)+'</div><div class="sub" style="overflow:hidden;text-overflow:ellipsis">'+esc(a.p)+'</div></div></div><div class="row"><button class="btn ghost sm grow" data-act="notif-set" data-v="'+esc(a.p)+'">Banner ve sesi kapat</button><button class="btn ghost sm grow" data-act="rm-app" data-v="'+esc(a.p)+'">Kaldır</button></div></div>'});
  if(!S.apps.length)h+='<div class="empty">Henüz uygulama eklemedin.</div>';
  h+='<button class="btn" data-act="add-open">Uygulama ekle</button>';
  el("v-apps").innerHTML=h}
@@ -161,7 +181,7 @@ function settings(){
  function r(act,t,d,on){return '<div class="card row"><div class="grow"><div class="name">'+t+'</div><div class="sub">'+d+'</div></div><button class="sw" data-act="'+act+'" role="switch" aria-checked="'+on+'" aria-label="'+t+'"></button></div>'}
  el("v-set").innerHTML='<div><h1>Ayarlar</h1><p class="sub">Kutunun nasıl çalışacağını belirle.</p></div>'+
  '<div class="card row"><div class="grow"><div class="name">Bildirim erişimi</div><div class="sub">'+(!S.perm?'İzin yok, bildirimler yakalanamaz':S.conn?'Servis bağlı. Görülen bildirim: '+S.seen+(S.last?' (son: '+esc(S.last)+')':''):'İzin var ama servis bağlı değil')+'</div></div><button class="btn ghost sm" data-act="perm">'+(S.perm?'Ayarlar':'İzni aç')+'</button></div>'+
- r("hide","Üst panelde gizle","Yakalanan bildirimi sistem panelinden kaldırır",S.hide)+
+ r("hide","Üst panelde gizle","Yakalanan bildirimi sistem panelinden kaldırır."+((S.hok||S.hfail)?" Kaldırılan: "+S.hok+", kalan: "+S.hfail+(S.hinfo?" (son: "+esc(S.hinfo)+")":""):""),S.hide)+
  r("group","Sohbetlere göre grupla","Aynı kişi veya grubun mesajlarını bir arada gösterir",S.group)+
  '<button class="card row" data-act="theme-open" style="text-align:left"><div class="sw2"></div><div class="grow"><div class="name">Tema rengi</div><div class="sub">'+esc((TH[S.theme|0]||TH[0])[0])+'</div></div></button>'+
  '<p class="hint">Bildirimler gelmiyorsa Android ayarlarından Bildirim Kutusu için pil kısıtlamasını kaldır.</p>'}
@@ -175,16 +195,21 @@ function renderThemes(){
 
 var R={inbox:inbox,apps:apps,set:settings};
 function show(){
+ var d=!!detail;el("nav").hidden=d;
  [].forEach.call(document.querySelectorAll(".tab"),function(t){t.setAttribute("aria-selected",t.dataset.v===view)});
- ["inbox","apps","set"].forEach(function(k){el("v-"+k).hidden=k!==view});R[view]()}
+ ["inbox","apps","set","conv"].forEach(function(k){el("v-"+k).hidden=d?k!=="conv":k!==view});
+ if(d)convPage();else R[view]()}
 function render(){load();applyTheme();show()}
 
 document.addEventListener("click",function(e){
  var t=e.target.closest("[data-act]");if(!t)return;var a=t.dataset.act,v=t.dataset.v;
  if(a==="tab"){view=v;show()}
  else if(a==="drawer"){openPkg=openPkg===v?null:v;inbox()}
- else if(a==="conv"){openConv=openConv===v?null:v;inbox()}
- else if(a==="clear-ids"){Native.clearIds(v);render()}
+ else if(a==="conv-open"){detail=v;show()}
+ else if(a==="back"){detail=null;render()}
+ else if(a==="pin"){Native.setPin(v,!isPin(v));render()}
+ else if(a==="notif-set"){Native.openNotifSettings(v)}
+ else if(a==="clear-ids"){if(v)Native.clearIds(v);detail=null;render()}
  else if(a==="group"){Native.setGroup(!S.group);render()}
  else if(a==="openapp"){Native.openApp(v)}
  else if(a==="openitem"){pend={id:+v,p:t.dataset.p};el("ctitle").textContent=t.dataset.who||"Sohbet";el("csheet").hidden=false}
@@ -208,6 +233,7 @@ window.nbBack=function(){
  if(!el("csheet").hidden){el("csheet").hidden=true;pend=null;return true}
  if(!el("tsheet").hidden){el("tsheet").hidden=true;render();return true}
  if(!el("sheet").hidden){el("sheet").hidden=true;render();return true}
+ if(detail){detail=null;render();return true}
  if(view!=="inbox"){view="inbox";render();return true}
  if(openPkg){openPkg=null;render();return true}
  return false};

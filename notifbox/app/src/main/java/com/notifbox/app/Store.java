@@ -59,6 +59,17 @@ public class Store extends SQLiteOpenHelper {
         prefs.edit().putBoolean("hide", b).apply();
     }
 
+    public synchronized Set<String> pins() {
+        return new HashSet<String>(prefs.getStringSet("pins", new HashSet<String>()));
+    }
+
+    public synchronized void setPin(String key, boolean on) {
+        Set<String> s = pins();
+        if (on) s.add(key);
+        else s.remove(key);
+        prefs.edit().putStringSet("pins", s).apply();
+    }
+
     public boolean group() {
         return prefs.getBoolean("group", true);
     }

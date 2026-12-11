@@ -153,6 +153,12 @@ public class MainActivity extends Activity {
                 o.put("last", NotifService.lastSeen);
                 o.put("hide", s.hide());
                 o.put("group", s.group());
+                JSONArray pins = new JSONArray();
+                for (String k : s.pins()) pins.put(k);
+                o.put("pins", pins);
+                o.put("hok", NotifService.hideOk);
+                o.put("hfail", NotifService.hideFail);
+                o.put("hinfo", NotifService.hideInfo);
                 o.put("theme", s.theme());
                 JSONArray apps = new JSONArray();
                 Set<String> set = s.apps();
@@ -218,6 +224,27 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void setHide(boolean b) {
             Store.get(MainActivity.this).setHide(b);
+        }
+
+        @JavascriptInterface
+        public void setPin(String key, boolean on) {
+            Store.get(MainActivity.this).setPin(key, on);
+        }
+
+        /** Uygulamanın Android bildirim ayarlarını açar (açılır banner ve sesi kapatmak için). */
+        @JavascriptInterface
+        public void openNotifSettings(final String p) {
+            ui.post(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                        i.putExtra(Settings.EXTRA_APP_PACKAGE, p);
+                        startActivity(i);
+                    } catch (Throwable t) {
+                    }
+                }
+            });
         }
 
         @JavascriptInterface
