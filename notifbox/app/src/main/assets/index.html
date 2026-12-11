@@ -99,7 +99,7 @@ h1{font-size:20px;font-weight:650}
 
 <script>
 var TH=[["Gece","#6670bd"],["Okyanus","#2f7fc1"],["Zümrüt","#2e9d6e"],["Gül","#c2456a"],["Lavanta","#8b78d0"],["Gün batımı","#e0713f"],["Bakır","#b8693d"],["Bordo","#a02c48"],["Orman","#3f8a4a"],["Buz","#6fb8d8"],["Nane","#4fc3a1"],["Mürekkep","#3b4a8c"],["Kehribar","#d9962b"],["Şeftali","#e8896a"],["Toprak","#8a6a4a"],["Siber","#19c9d8"],["Kuzey ışığı","#3fd1a0"],["Zeytin altını","#a8a043"],["Pudra pembe","#d68fa6"],["Kiremit","#b5503a"],["Yağ yeşili","#7d9a3f"],["Şarap","#7a2840"],["Kızıl turuncu","#e0502a"],["Vista Blue","#7d9fd6"],["Mindaro","#c9e265"],["Cocoa Dust","#8a6b5c"],["Oat Silk","#c8b79a"],["Lavender Blush","#c9a8d8"],["Blush","#e2a0a8"],["Dun","#b09a78"],["Walnut Brown","#6b4a36"],["Moss","#6b7f4a"],["Eggshell","#d8cfb8"],["Vanilla","#e3d3a0"],["Rose Taupe","#8f6b73"],["Kömür","#4a4f5c"]];
-var pend=null,S={perm:false,hide:true,theme:0,apps:[],items:[]},view="inbox",openPkg=null,INST=[],lastBg="";
+var pend=null,S={perm:false,conn:false,seen:0,last:"",hide:true,theme:0,apps:[],items:[]},view="inbox",openPkg=null,INST=[],lastBg="";
 function el(i){return document.getElementById(i)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function load(){try{S=JSON.parse(Native.state())}catch(e){}}
@@ -121,6 +121,7 @@ function inbox(){
  var list=S.apps.filter(function(a){return by[a.p]}).sort(function(a,b){return by[b.p][0].id-by[a.p][0].id});
  var h='<div class="row"><div class="grow"><h1>Gelen Kutusu</h1><p class="sub">'+(S.hide?'Üst panel sessiz, her şey burada.':'Üst panel de bildirim gösteriyor.')+'</p></div>'+(list.length?'<button class="btn ghost sm" data-act="clear-all">Temizle</button>':'')+'</div>';
  if(!S.perm)h+='<div class="card"><div class="name">Bildirim erişimi gerekli</div><p class="sub">Bildirimleri yakalayabilmem için Bildirim Kutusu\'na erişim izni vermelisin.</p><button class="btn" data-act="perm">İzni aç</button></div>';
+ else if(!S.conn)h+='<div class="card"><div class="name">Servis bağlı değil</div><p class="sub">İzin açık görünüyor ama servis çalışmıyor. Android bildirim erişimi ekranında Bildirim Kutusu\'nu kapatıp tekrar aç.</p><button class="btn" data-act="perm">Ekranı aç</button></div>';
  if(!S.apps.length)h+='<div class="empty">Henüz uygulama seçmedin.<br>Bildirimlerini toplamak istediğin uygulamaları seç.</div><button class="btn" data-act="add-open">Uygulama seç</button>';
  else if(!list.length)h+='<div class="empty">Henüz bildirim yok.<br>Seçtiğin uygulamalardan gelenler burada toplanır.</div>';
  list.forEach(function(a){
@@ -141,7 +142,7 @@ function apps(){
 function settings(){
  function r(act,t,d,on){return '<div class="card row"><div class="grow"><div class="name">'+t+'</div><div class="sub">'+d+'</div></div><button class="sw" data-act="'+act+'" role="switch" aria-checked="'+on+'" aria-label="'+t+'"></button></div>'}
  el("v-set").innerHTML='<div><h1>Ayarlar</h1><p class="sub">Kutunun nasıl çalışacağını belirle.</p></div>'+
- '<div class="card row"><div class="grow"><div class="name">Bildirim erişimi</div><div class="sub">'+(S.perm?'İzin verildi':'İzin yok, bildirimler yakalanamaz')+'</div></div><button class="btn ghost sm" data-act="perm">'+(S.perm?'Ayarlar':'İzni aç')+'</button></div>'+
+ '<div class="card row"><div class="grow"><div class="name">Bildirim erişimi</div><div class="sub">'+(!S.perm?'İzin yok, bildirimler yakalanamaz':S.conn?'Servis bağlı. Görülen bildirim: '+S.seen+(S.last?' (son: '+esc(S.last)+')':''):'İzin var ama servis bağlı değil')+'</div></div><button class="btn ghost sm" data-act="perm">'+(S.perm?'Ayarlar':'İzni aç')+'</button></div>'+
  r("hide","Üst panelde gizle","Yakalanan bildirimi sistem panelinden kaldırır",S.hide)+
  '<button class="card row" data-act="theme-open" style="text-align:left"><div class="sw2"></div><div class="grow"><div class="name">Tema rengi</div><div class="sub">'+esc((TH[S.theme|0]||TH[0])[0])+'</div></div></button>'+
  '<p class="hint">Bildirimler gelmiyorsa Android ayarlarından Bildirim Kutusu için pil kısıtlamasını kaldır.</p>'}

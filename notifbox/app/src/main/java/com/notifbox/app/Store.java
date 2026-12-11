@@ -58,6 +58,10 @@ public class Store extends SQLiteOpenHelper {
         prefs.edit().putBoolean("hide", b).apply();
     }
 
+    public long lastTs() {
+        return prefs.getLong("last", 0);
+    }
+
     public int theme() {
         return prefs.getInt("theme", 0);
     }
@@ -85,6 +89,7 @@ public class Store extends SQLiteOpenHelper {
         v.put("txt", txt);
         v.put("ts", ts);
         long id = db.insert("n", null, v);
+        if (ts > lastTs()) prefs.edit().putLong("last", ts).apply();
         db.execSQL("DELETE FROM n WHERE id < (SELECT MAX(id) FROM n) - 2000");
         return id;
     }

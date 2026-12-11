@@ -18,6 +18,10 @@ import java.util.Map;
 public class NotifService extends NotificationListenerService {
     /** Uygulama açıkken arayüzü yenilemek için. */
     static volatile Runnable onNew;
+    /** Servis sisteme gerçekten bağlı mı, kaç bildirim gördü (ayarlarda tanı için). */
+    static volatile boolean connected;
+    static volatile int seen;
+    static volatile String lastSeen = "";
 
     /** Bildirime basınca ilgili sohbeti açmak için son bildirimlerin açma niyetleri (bellekte). */
     private static final Map<Long, PendingIntent> OPEN = Collections.synchronizedMap(
@@ -57,9 +61,32 @@ public class NotifService extends NotificationListenerService {
 
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
+        handle(sbn, -1);
+    }
+
+    @Override
+    public void onListenerConnected() {
+        connected = true;
+        try {
+            // Servis kapalıyken gelip panelde kalan bildirimleri de topla.
+            long base = Store.get(this).lastTs();
+            StatusBarNotification[] a = getActiveNotifications();
+            if (a != null) {
+                for (StatusBarNotification x : a) handle(x, base);
+            }
+        } catch (Throwable t) {
+        }
+    }
+
+    /** base >= 0 ise tarama modu: base'den eski bildirimler kaydedilmez ama gizlenir. */
+    private void handle(StatusBarNotification sbn, long base) {
         try {
             String p = sbn.getPackageName();
             if (p == null || p.equals(getPackageName())) return;
+            if (base < 0) {
+                seen++;
+                lastSeen = p;
+            }
             Store s = Store.get(this);
             if (!s.apps().contains(p)) return;
 
@@ -91,7 +118,12 @@ public class NotifService extends NotificationListenerService {
             }
             if (who.isEmpty() && txt.isEmpty()) return;
 
-            long id = s.add(p, who, txt, System.currentTimeMillis());
+            long ts = sbn.getPostTime() > 0 ? sbn.getPostTime() : System.currentTimeMillis();
+            if (base >= 0 && ts <= base) {
+                if (s.hide()) hide(sbn.getKey());
+                return;
+            }
+            long id = s.add(p, who, txt, ts);
             if (id > 0 && n.contentIntent != null) OPEN.put(id, n.contentIntent);
             if (s.hide()) hide(sbn.getKey());
 
@@ -104,6 +136,7 @@ public class NotifService extends NotificationListenerService {
 
     @Override
     public void onListenerDisconnected() {
+        connected = false;
         try {
             NotificationListenerService.requestRebind(new ComponentName(this, NotifService.class));
         } catch (Throwable t) {

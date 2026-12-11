@@ -3,6 +3,7 @@ package com.notifbox.app;
 import android.app.Activity;
 import android.app.ActivityOptions;
 import android.app.PendingIntent;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -64,7 +65,20 @@ public class MainActivity extends Activity {
                 js("window.nbRefresh && nbRefresh()");
             }
         };
+        try {
+            // İzin açık ama servis bağlı değilse (yeniden kurulum sonrası olur) sistemden yeniden bağlanmasını iste.
+            if (hasAccess() && !NotifService.connected) {
+                NotifService.requestRebind(new ComponentName(this, NotifService.class));
+            }
+        } catch (Throwable t) {
+        }
         js("window.nbRefresh && nbRefresh()");
+        ui.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                js("window.nbRefresh && nbRefresh()");
+            }
+        }, 1500);
     }
 
     @Override
@@ -134,6 +148,9 @@ public class MainActivity extends Activity {
                 Store s = Store.get(MainActivity.this);
                 JSONObject o = new JSONObject();
                 o.put("perm", hasAccess());
+                o.put("conn", NotifService.connected);
+                o.put("seen", NotifService.seen);
+                o.put("last", NotifService.lastSeen);
                 o.put("hide", s.hide());
                 o.put("theme", s.theme());
                 JSONArray apps = new JSONArray();
