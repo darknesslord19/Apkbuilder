@@ -70,6 +70,14 @@ public class Store extends SQLiteOpenHelper {
         prefs.edit().putStringSet("pins", s).apply();
     }
 
+    public boolean keep() {
+        return prefs.getBoolean("keep", true);
+    }
+
+    public void setKeep(boolean b) {
+        prefs.edit().putBoolean("keep", b).apply();
+    }
+
     public boolean group() {
         return prefs.getBoolean("group", true);
     }

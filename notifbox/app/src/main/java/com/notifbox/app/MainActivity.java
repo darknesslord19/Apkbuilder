@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.ActivityOptions;
 import android.app.PendingIntent;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -14,7 +15,9 @@ import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.net.Uri;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
@@ -54,6 +57,29 @@ public class MainActivity extends Activity {
         wv.addJavascriptInterface(new Bridge(), "Native");
         wv.loadUrl("file:///android_asset/index.html");
         setContentView(wv);
+
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+        }
+        if (Store.get(this).keep()) startKeep();
+    }
+
+    private void startKeep() {
+        try {
+            Intent i = new Intent(this, KeepAlive.class);
+            startForegroundService(i);
+        } catch (Throwable t) {
+        }
+    }
+
+    private boolean batteryOk() {
+        try {
+            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            return pm.isIgnoringBatteryOptimizations(getPackageName());
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     @Override
@@ -153,6 +179,8 @@ public class MainActivity extends Activity {
                 o.put("last", NotifService.lastSeen);
                 o.put("hide", s.hide());
                 o.put("group", s.group());
+                o.put("batt", batteryOk());
+                o.put("keep", s.keep());
                 JSONArray pins = new JSONArray();
                 for (String k : s.pins()) pins.put(k);
                 o.put("pins", pins);
@@ -242,6 +270,59 @@ public class MainActivity extends Activity {
                         i.putExtra(Settings.EXTRA_APP_PACKAGE, p);
                         startActivity(i);
                     } catch (Throwable t) {
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void setKeep(final boolean on) {
+            Store.get(MainActivity.this).setKeep(on);
+            ui.post(new Runnable() {
+                @Override
+                public void run() {
+                    if (on) startKeep();
+                    else stopService(new Intent(MainActivity.this, KeepAlive.class));
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void askBattery() {
+            ui.post(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                Uri.parse("package:" + getPackageName()));
+                        startActivity(i);
+                    } catch (Throwable t) {
+                        try {
+                            startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                        } catch (Throwable x) {
+                        }
+                    }
+                }
+            });
+        }
+
+        /** Xiaomi/MIUI otomatik başlatma ekranı; yoksa uygulama bilgisi. */
+        @JavascriptInterface
+        public void openAutostart() {
+            ui.post(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Intent i = new Intent();
+                        i.setComponent(new ComponentName("com.miui.securitycenter",
+                                "com.miui.permcenter.autostart.AutoStartManagementActivity"));
+                        startActivity(i);
+                    } catch (Throwable t) {
+                        try {
+                            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.parse("package:" + getPackageName())));
+                        } catch (Throwable x) {
+                        }
                     }
                 }
             });
