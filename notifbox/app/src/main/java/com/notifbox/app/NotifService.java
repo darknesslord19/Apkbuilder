@@ -118,12 +118,24 @@ public class NotifService extends NotificationListenerService {
             }
             if (who.isEmpty() && txt.isEmpty()) return;
 
+            // Sohbet adı: grup başlığı varsa o, yoksa bildirim başlığı.
+            String conv = str(e.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE));
+            if (conv.isEmpty()) {
+                conv = who;
+                int at = conv.indexOf(" @ ");
+                int co = conv.indexOf(": ");
+                if (at > 0) conv = conv.substring(at + 3);
+                else if (co > 0) conv = conv.substring(0, co);
+            }
+            conv = conv.replaceAll("\\s*\\(\\d+[^)]*\\)\\s*$", "").trim();
+            if (conv.isEmpty()) conv = who;
+
             long ts = sbn.getPostTime() > 0 ? sbn.getPostTime() : System.currentTimeMillis();
             if (base >= 0 && ts <= base) {
                 if (s.hide()) hide(sbn.getKey());
                 return;
             }
-            long id = s.add(p, who, txt, ts);
+            long id = s.add(p, who, conv, txt, ts);
             if (id > 0 && n.contentIntent != null) OPEN.put(id, n.contentIntent);
             if (s.hide()) hide(sbn.getKey());
 

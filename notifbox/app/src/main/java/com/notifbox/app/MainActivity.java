@@ -152,6 +152,7 @@ public class MainActivity extends Activity {
                 o.put("seen", NotifService.seen);
                 o.put("last", NotifService.lastSeen);
                 o.put("hide", s.hide());
+                o.put("group", s.group());
                 o.put("theme", s.theme());
                 JSONArray apps = new JSONArray();
                 Set<String> set = s.apps();
@@ -217,6 +218,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void setHide(boolean b) {
             Store.get(MainActivity.this).setHide(b);
+        }
+
+        @JavascriptInterface
+        public void setGroup(boolean b) {
+            Store.get(MainActivity.this).setGroup(b);
+        }
+
+        @JavascriptInterface
+        public void clearIds(String csv) {
+            Store.get(MainActivity.this).deleteIds(csv);
         }
 
         @JavascriptInterface

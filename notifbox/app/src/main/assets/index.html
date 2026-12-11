@@ -56,6 +56,10 @@ h1{font-size:20px;font-weight:650}
 .opt[aria-checked="true"] .chk::after{border-radius:3px;background:#fff;width:8px;height:8px}
 .q{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px 14px;outline:none;width:100%}
 .q:focus{border-color:var(--ac1)}
+.av{width:36px;height:36px;border-radius:50%;background:var(--grad);display:grid;place-items:center;font-weight:700;font-size:15px;flex:none;color:#fff}
+.sub-card{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.cbody{display:flex;flex-direction:column;gap:8px;max-height:44vh;overflow-y:auto}
+.msg.in{background:var(--panel)}
 .sw2{width:32px;height:32px;border-radius:11px;background:var(--grad);flex:none}
 </style>
 </head>
@@ -99,7 +103,7 @@ h1{font-size:20px;font-weight:650}
 
 <script>
 var TH=[["Gece","#6670bd"],["Okyanus","#2f7fc1"],["Zümrüt","#2e9d6e"],["Gül","#c2456a"],["Lavanta","#8b78d0"],["Gün batımı","#e0713f"],["Bakır","#b8693d"],["Bordo","#a02c48"],["Orman","#3f8a4a"],["Buz","#6fb8d8"],["Nane","#4fc3a1"],["Mürekkep","#3b4a8c"],["Kehribar","#d9962b"],["Şeftali","#e8896a"],["Toprak","#8a6a4a"],["Siber","#19c9d8"],["Kuzey ışığı","#3fd1a0"],["Zeytin altını","#a8a043"],["Pudra pembe","#d68fa6"],["Kiremit","#b5503a"],["Yağ yeşili","#7d9a3f"],["Şarap","#7a2840"],["Kızıl turuncu","#e0502a"],["Vista Blue","#7d9fd6"],["Mindaro","#c9e265"],["Cocoa Dust","#8a6b5c"],["Oat Silk","#c8b79a"],["Lavender Blush","#c9a8d8"],["Blush","#e2a0a8"],["Dun","#b09a78"],["Walnut Brown","#6b4a36"],["Moss","#6b7f4a"],["Eggshell","#d8cfb8"],["Vanilla","#e3d3a0"],["Rose Taupe","#8f6b73"],["Kömür","#4a4f5c"]];
-var pend=null,S={perm:false,conn:false,seen:0,last:"",hide:true,theme:0,apps:[],items:[]},view="inbox",openPkg=null,INST=[],lastBg="";
+var pend=null,openConv=null,S={group:true,perm:false,conn:false,seen:0,last:"",hide:true,theme:0,apps:[],items:[]},view="inbox",openPkg=null,INST=[],lastBg="";
 function el(i){return document.getElementById(i)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function load(){try{S=JSON.parse(Native.state())}catch(e){}}
@@ -127,8 +131,22 @@ function inbox(){
  list.forEach(function(a){
   var l=by[a.p],open=openPkg===a.p;
   h+='<div class="card"><button class="row dh" data-act="drawer" data-v="'+esc(a.p)+'" aria-expanded="'+open+'">'+ico(a)+'<div class="grow"><div class="name">'+esc(a.label)+'</div>'+(open?'':'<div class="sub pv">'+esc(l[0].who)+(l[0].who&&l[0].txt?': ':'')+esc(l[0].txt)+'</div>')+'</div><span class="badge">'+l.length+'</span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>';
-  if(open){h+='<div class="dbody">'+l.slice(0,100).map(function(x){return '<button class="msg" data-act="openitem" data-v="'+x.id+'" data-p="'+esc(x.p)+'" data-who="'+esc(x.who)+'"><b>'+esc(x.who)+'</b><span>'+esc(x.txt)+'</span><time>'+fmt(x.ts)+'</time></button>'}).join("")+
-   '<div class="row"><button class="btn ghost sm grow" data-act="openapp" data-v="'+esc(a.p)+'">Uygulamayı aç</button><button class="btn ghost sm grow" data-act="clear-app" data-v="'+esc(a.p)+'">Bunu temizle</button></div></div>'}
+  if(open){
+   if(S.group){
+    var cv={},order=[];
+    l.forEach(function(x){var c=x.conv||x.who||"?";if(!cv[c]){cv[c]=[];order.push(c)}cv[c].push(x)});
+    h+='<div class="dbody">';
+    order.forEach(function(c){
+     var m=cv[c],key=a.p+"|"+c,o2=openConv===key;
+     h+='<div class="sub-card"><button class="row dh" data-act="conv" data-v="'+esc(key)+'" aria-expanded="'+o2+'"><div class="av">'+esc(c.charAt(0).toUpperCase())+'</div><div class="grow"><div class="name">'+esc(c)+'</div>'+(o2?'':'<div class="sub pv">'+esc(m[0].txt)+'</div>')+'</div><span class="badge">'+m.length+'</span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>';
+     if(o2){h+='<div class="cbody">'+m.slice(0,100).map(function(x){return '<button class="msg in" data-act="openitem" data-v="'+x.id+'" data-p="'+esc(x.p)+'" data-who="'+esc(c)+'"><span>'+esc(x.txt)+'</span><time>'+fmt(x.ts)+'</time></button>'}).join("")+
+      '<div class="row"><button class="btn ghost sm grow" data-act="openitem" data-v="'+m[0].id+'" data-p="'+esc(a.p)+'" data-who="'+esc(c)+'">Sohbeti aç</button><button class="btn ghost sm grow" data-act="clear-ids" data-v="'+m.map(function(x){return x.id}).join(",")+'">Temizle</button></div></div>'}
+     h+='</div>'});
+    h+='<div class="row"><button class="btn ghost sm grow" data-act="openapp" data-v="'+esc(a.p)+'">Uygulamayı aç</button><button class="btn ghost sm grow" data-act="clear-app" data-v="'+esc(a.p)+'">Hepsini temizle</button></div></div>'
+   }else{
+    h+='<div class="dbody">'+l.slice(0,100).map(function(x){return '<button class="msg" data-act="openitem" data-v="'+x.id+'" data-p="'+esc(x.p)+'" data-who="'+esc(x.who)+'"><b>'+esc(x.who)+'</b><span>'+esc(x.txt)+'</span><time>'+fmt(x.ts)+'</time></button>'}).join("")+
+   '<div class="row"><button class="btn ghost sm grow" data-act="openapp" data-v="'+esc(a.p)+'">Uygulamayı aç</button><button class="btn ghost sm grow" data-act="clear-app" data-v="'+esc(a.p)+'">Bunu temizle</button></div></div>'
+   }}
   h+='</div>'});
  el("v-inbox").innerHTML=h}
 
@@ -144,6 +162,7 @@ function settings(){
  el("v-set").innerHTML='<div><h1>Ayarlar</h1><p class="sub">Kutunun nasıl çalışacağını belirle.</p></div>'+
  '<div class="card row"><div class="grow"><div class="name">Bildirim erişimi</div><div class="sub">'+(!S.perm?'İzin yok, bildirimler yakalanamaz':S.conn?'Servis bağlı. Görülen bildirim: '+S.seen+(S.last?' (son: '+esc(S.last)+')':''):'İzin var ama servis bağlı değil')+'</div></div><button class="btn ghost sm" data-act="perm">'+(S.perm?'Ayarlar':'İzni aç')+'</button></div>'+
  r("hide","Üst panelde gizle","Yakalanan bildirimi sistem panelinden kaldırır",S.hide)+
+ r("group","Sohbetlere göre grupla","Aynı kişi veya grubun mesajlarını bir arada gösterir",S.group)+
  '<button class="card row" data-act="theme-open" style="text-align:left"><div class="sw2"></div><div class="grow"><div class="name">Tema rengi</div><div class="sub">'+esc((TH[S.theme|0]||TH[0])[0])+'</div></div></button>'+
  '<p class="hint">Bildirimler gelmiyorsa Android ayarlarından Bildirim Kutusu için pil kısıtlamasını kaldır.</p>'}
 
@@ -164,6 +183,9 @@ document.addEventListener("click",function(e){
  var t=e.target.closest("[data-act]");if(!t)return;var a=t.dataset.act,v=t.dataset.v;
  if(a==="tab"){view=v;show()}
  else if(a==="drawer"){openPkg=openPkg===v?null:v;inbox()}
+ else if(a==="conv"){openConv=openConv===v?null:v;inbox()}
+ else if(a==="clear-ids"){Native.clearIds(v);render()}
+ else if(a==="group"){Native.setGroup(!S.group);render()}
  else if(a==="openapp"){Native.openApp(v)}
  else if(a==="openitem"){pend={id:+v,p:t.dataset.p};el("ctitle").textContent=t.dataset.who||"Sohbet";el("csheet").hidden=false}
  else if(a==="open-yes"){el("csheet").hidden=true;if(pend)Native.openItem(pend.id,pend.p);pend=null}

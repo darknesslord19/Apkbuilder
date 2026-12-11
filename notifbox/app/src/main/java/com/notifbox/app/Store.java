@@ -25,18 +25,19 @@ public class Store extends SQLiteOpenHelper {
     private final SharedPreferences prefs;
 
     private Store(Context c) {
-        super(c, "nb.db", null, 1);
+        super(c, "nb.db", null, 2);
         prefs = c.getSharedPreferences("nb", Context.MODE_PRIVATE);
     }
 
     @Override
     public void onCreate(SQLiteDatabase db) {
-        db.execSQL("CREATE TABLE n (id INTEGER PRIMARY KEY AUTOINCREMENT, p TEXT, who TEXT, txt TEXT, ts INTEGER)");
+        db.execSQL("CREATE TABLE n (id INTEGER PRIMARY KEY AUTOINCREMENT, p TEXT, who TEXT, txt TEXT, ts INTEGER, conv TEXT)");
         db.execSQL("CREATE INDEX n_p ON n (p)");
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int o, int n) {
+        if (o < 2) db.execSQL("ALTER TABLE n ADD COLUMN conv TEXT");
     }
 
     public synchronized Set<String> apps() {
@@ -58,6 +59,14 @@ public class Store extends SQLiteOpenHelper {
         prefs.edit().putBoolean("hide", b).apply();
     }
 
+    public boolean group() {
+        return prefs.getBoolean("group", true);
+    }
+
+    public void setGroup(boolean b) {
+        prefs.edit().putBoolean("group", b).apply();
+    }
+
     public long lastTs() {
         return prefs.getLong("last", 0);
     }
@@ -71,7 +80,7 @@ public class Store extends SQLiteOpenHelper {
     }
 
     /** Aynı bildirimin art arda gelen kopyasını eklemez. */
-    public synchronized long add(String p, String who, String txt, long ts) {
+    public synchronized long add(String p, String who, String conv, String txt, long ts) {
         SQLiteDatabase db = getWritableDatabase();
         Cursor c = db.rawQuery("SELECT who, txt, ts FROM n WHERE p = ? ORDER BY id DESC LIMIT 1", new String[]{p});
         try {
@@ -87,6 +96,7 @@ public class Store extends SQLiteOpenHelper {
         v.put("p", p);
         v.put("who", who);
         v.put("txt", txt);
+        v.put("conv", conv);
         v.put("ts", ts);
         long id = db.insert("n", null, v);
         if (ts > lastTs()) prefs.edit().putLong("last", ts).apply();
@@ -96,7 +106,7 @@ public class Store extends SQLiteOpenHelper {
 
     public synchronized JSONArray items() {
         JSONArray out = new JSONArray();
-        Cursor c = getReadableDatabase().rawQuery("SELECT id, p, who, txt, ts FROM n ORDER BY id DESC LIMIT 1000", null);
+        Cursor c = getReadableDatabase().rawQuery("SELECT id, p, who, txt, ts, conv FROM n ORDER BY id DESC LIMIT 1000", null);
         try {
             while (c.moveToNext()) {
                 JSONObject o = new JSONObject();
@@ -106,6 +116,7 @@ public class Store extends SQLiteOpenHelper {
                     o.put("who", c.getString(2));
                     o.put("txt", c.getString(3));
                     o.put("ts", c.getLong(4));
+                    if (c.getString(5) != null) o.put("conv", c.getString(5));
                 } catch (Exception e) {
                 }
                 out.put(o);
@@ -114,6 +125,12 @@ public class Store extends SQLiteOpenHelper {
             c.close();
         }
         return out;
+    }
+
+    /** "1,2,3" biçimindeki kimlikleri siler. */
+    public synchronized void deleteIds(String csv) {
+        if (csv == null || !csv.matches("[0-9,]+")) return;
+        getWritableDatabase().execSQL("DELETE FROM n WHERE id IN (" + csv + ")");
     }
 
     public synchronized void clear(String p) {
