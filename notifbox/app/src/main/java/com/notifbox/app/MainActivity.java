@@ -1,6 +1,8 @@
 package com.notifbox.app;
 
 import android.app.Activity;
+import android.app.ActivityOptions;
+import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -8,6 +10,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -233,6 +236,36 @@ public class MainActivity extends Activity {
                     try {
                         Intent i = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
                         startActivity(i);
+                    } catch (Throwable t) {
+                    }
+                }
+            });
+        }
+
+        /** Mesajın geldiği sohbeti açar; niyet yoksa uygulamayı açar. */
+        @JavascriptInterface
+        public void openItem(final long id, final String p) {
+            ui.post(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        PendingIntent pi = NotifService.openIntent(id);
+                        if (pi != null) {
+                            if (Build.VERSION.SDK_INT >= 34) {
+                                ActivityOptions o = ActivityOptions.makeBasic();
+                                o.setPendingIntentBackgroundActivityStartMode(
+                                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+                                pi.send(MainActivity.this, 0, null, null, null, null, o.toBundle());
+                            } else {
+                                pi.send();
+                            }
+                            return;
+                        }
+                    } catch (Throwable t) {
+                    }
+                    try {
+                        Intent i = getPackageManager().getLaunchIntentForPackage(p);
+                        if (i != null) startActivity(i);
                     } catch (Throwable t) {
                     }
                 }

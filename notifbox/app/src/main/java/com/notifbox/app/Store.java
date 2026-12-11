@@ -67,13 +67,13 @@ public class Store extends SQLiteOpenHelper {
     }
 
     /** Aynı bildirimin art arda gelen kopyasını eklemez. */
-    public synchronized boolean add(String p, String who, String txt, long ts) {
+    public synchronized long add(String p, String who, String txt, long ts) {
         SQLiteDatabase db = getWritableDatabase();
         Cursor c = db.rawQuery("SELECT who, txt, ts FROM n WHERE p = ? ORDER BY id DESC LIMIT 1", new String[]{p});
         try {
             if (c.moveToFirst()) {
                 if (who.equals(c.getString(0)) && txt.equals(c.getString(1)) && ts - c.getLong(2) < 3000) {
-                    return false;
+                    return -1;
                 }
             }
         } finally {
@@ -84,9 +84,9 @@ public class Store extends SQLiteOpenHelper {
         v.put("who", who);
         v.put("txt", txt);
         v.put("ts", ts);
-        db.insert("n", null, v);
+        long id = db.insert("n", null, v);
         db.execSQL("DELETE FROM n WHERE id < (SELECT MAX(id) FROM n) - 2000");
-        return true;
+        return id;
     }
 
     public synchronized JSONArray items() {

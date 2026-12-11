@@ -22,6 +22,7 @@ h1{font-size:20px;font-weight:650}
 .sub{font-size:13px;color:var(--mute);line-height:1.45}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .row{display:flex;align-items:center;gap:12px}
+.card.row{flex-direction:row}
 .grow{flex:1;min-width:0}
 .ico{width:40px;height:40px;border-radius:12px;background:var(--grad);display:grid;place-items:center;font-weight:700;font-size:16px;flex:none;overflow:hidden}
 .ico img{width:40px;height:40px;display:block}
@@ -117,7 +118,7 @@ function inbox(){
  list.forEach(function(a){
   var l=by[a.p],open=openPkg===a.p;
   h+='<div class="card"><button class="row dh" data-act="drawer" data-v="'+esc(a.p)+'" aria-expanded="'+open+'">'+ico(a)+'<div class="grow"><div class="name">'+esc(a.label)+'</div>'+(open?'':'<div class="sub pv">'+esc(l[0].who)+(l[0].who&&l[0].txt?': ':'')+esc(l[0].txt)+'</div>')+'</div><span class="badge">'+l.length+'</span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>';
-  if(open){h+='<div class="dbody">'+l.slice(0,100).map(function(x){return '<button class="msg" data-act="openapp" data-v="'+esc(x.p)+'"><b>'+esc(x.who)+'</b><span>'+esc(x.txt)+'</span><time>'+fmt(x.ts)+'</time></button>'}).join("")+
+  if(open){h+='<div class="dbody">'+l.slice(0,100).map(function(x){return '<button class="msg" data-act="openitem" data-v="'+x.id+'" data-p="'+esc(x.p)+'"><b>'+esc(x.who)+'</b><span>'+esc(x.txt)+'</span><time>'+fmt(x.ts)+'</time></button>'}).join("")+
    '<div class="row"><button class="btn ghost sm grow" data-act="openapp" data-v="'+esc(a.p)+'">Uygulamayı aç</button><button class="btn ghost sm grow" data-act="clear-app" data-v="'+esc(a.p)+'">Bunu temizle</button></div></div>'}
   h+='</div>'});
  el("v-inbox").innerHTML=h}
@@ -155,6 +156,7 @@ document.addEventListener("click",function(e){
  if(a==="tab"){view=v;show()}
  else if(a==="drawer"){openPkg=openPkg===v?null:v;inbox()}
  else if(a==="openapp"){Native.openApp(v)}
+ else if(a==="openitem"){Native.openItem(+v,t.dataset.p)}
  else if(a==="clear-app"){Native.clear(v);render()}
  else if(a==="clear-all"){Native.clear("");render()}
  else if(a==="perm"){Native.openAccess()}
