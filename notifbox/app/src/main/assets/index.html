@@ -81,6 +81,14 @@ h1{font-size:20px;font-weight:650}
   </div>
 </div>
 
+<div class="sheet" id="csheet" hidden>
+  <div role="dialog" aria-label="Sohbeti aç" style="height:auto">
+    <h1 id="ctitle"></h1>
+    <p class="sub">Bu sohbet uygulamasında açılsın mı?</p>
+    <div class="row"><button class="btn ghost grow" data-act="open-no">Vazgeç</button><button class="btn grow" data-act="open-yes">Aç</button></div>
+  </div>
+</div>
+
 <div class="sheet" id="tsheet" hidden>
   <div role="dialog" aria-label="Tema rengi">
     <h1>Tema rengi</h1>
@@ -91,7 +99,7 @@ h1{font-size:20px;font-weight:650}
 
 <script>
 var TH=[["Gece","#6670bd"],["Okyanus","#2f7fc1"],["Zümrüt","#2e9d6e"],["Gül","#c2456a"],["Lavanta","#8b78d0"],["Gün batımı","#e0713f"],["Bakır","#b8693d"],["Bordo","#a02c48"],["Orman","#3f8a4a"],["Buz","#6fb8d8"],["Nane","#4fc3a1"],["Mürekkep","#3b4a8c"],["Kehribar","#d9962b"],["Şeftali","#e8896a"],["Toprak","#8a6a4a"],["Siber","#19c9d8"],["Kuzey ışığı","#3fd1a0"],["Zeytin altını","#a8a043"],["Pudra pembe","#d68fa6"],["Kiremit","#b5503a"],["Yağ yeşili","#7d9a3f"],["Şarap","#7a2840"],["Kızıl turuncu","#e0502a"],["Vista Blue","#7d9fd6"],["Mindaro","#c9e265"],["Cocoa Dust","#8a6b5c"],["Oat Silk","#c8b79a"],["Lavender Blush","#c9a8d8"],["Blush","#e2a0a8"],["Dun","#b09a78"],["Walnut Brown","#6b4a36"],["Moss","#6b7f4a"],["Eggshell","#d8cfb8"],["Vanilla","#e3d3a0"],["Rose Taupe","#8f6b73"],["Kömür","#4a4f5c"]];
-var S={perm:false,hide:true,theme:0,apps:[],items:[]},view="inbox",openPkg=null,INST=[],lastBg="";
+var pend=null,S={perm:false,hide:true,theme:0,apps:[],items:[]},view="inbox",openPkg=null,INST=[],lastBg="";
 function el(i){return document.getElementById(i)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function load(){try{S=JSON.parse(Native.state())}catch(e){}}
@@ -118,7 +126,7 @@ function inbox(){
  list.forEach(function(a){
   var l=by[a.p],open=openPkg===a.p;
   h+='<div class="card"><button class="row dh" data-act="drawer" data-v="'+esc(a.p)+'" aria-expanded="'+open+'">'+ico(a)+'<div class="grow"><div class="name">'+esc(a.label)+'</div>'+(open?'':'<div class="sub pv">'+esc(l[0].who)+(l[0].who&&l[0].txt?': ':'')+esc(l[0].txt)+'</div>')+'</div><span class="badge">'+l.length+'</span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>';
-  if(open){h+='<div class="dbody">'+l.slice(0,100).map(function(x){return '<button class="msg" data-act="openitem" data-v="'+x.id+'" data-p="'+esc(x.p)+'"><b>'+esc(x.who)+'</b><span>'+esc(x.txt)+'</span><time>'+fmt(x.ts)+'</time></button>'}).join("")+
+  if(open){h+='<div class="dbody">'+l.slice(0,100).map(function(x){return '<button class="msg" data-act="openitem" data-v="'+x.id+'" data-p="'+esc(x.p)+'" data-who="'+esc(x.who)+'"><b>'+esc(x.who)+'</b><span>'+esc(x.txt)+'</span><time>'+fmt(x.ts)+'</time></button>'}).join("")+
    '<div class="row"><button class="btn ghost sm grow" data-act="openapp" data-v="'+esc(a.p)+'">Uygulamayı aç</button><button class="btn ghost sm grow" data-act="clear-app" data-v="'+esc(a.p)+'">Bunu temizle</button></div></div>'}
   h+='</div>'});
  el("v-inbox").innerHTML=h}
@@ -156,7 +164,9 @@ document.addEventListener("click",function(e){
  if(a==="tab"){view=v;show()}
  else if(a==="drawer"){openPkg=openPkg===v?null:v;inbox()}
  else if(a==="openapp"){Native.openApp(v)}
- else if(a==="openitem"){Native.openItem(+v,t.dataset.p)}
+ else if(a==="openitem"){pend={id:+v,p:t.dataset.p};el("ctitle").textContent=t.dataset.who||"Sohbet";el("csheet").hidden=false}
+ else if(a==="open-yes"){el("csheet").hidden=true;if(pend)Native.openItem(pend.id,pend.p);pend=null}
+ else if(a==="open-no"){el("csheet").hidden=true;pend=null}
  else if(a==="clear-app"){Native.clear(v);render()}
  else if(a==="clear-all"){Native.clear("");render()}
  else if(a==="perm"){Native.openAccess()}
@@ -170,8 +180,9 @@ document.addEventListener("click",function(e){
  else if(a==="theme-close"){el("tsheet").hidden=true;render()}
 });
 el("q").addEventListener("input",renderCat);
-window.nbRefresh=function(){if(!el("sheet").hidden||!el("tsheet").hidden)return;render()};
+window.nbRefresh=function(){if(!el("sheet").hidden||!el("tsheet").hidden||!el("csheet").hidden)return;render()};
 window.nbBack=function(){
+ if(!el("csheet").hidden){el("csheet").hidden=true;pend=null;return true}
  if(!el("tsheet").hidden){el("tsheet").hidden=true;render();return true}
  if(!el("sheet").hidden){el("sheet").hidden=true;render();return true}
  if(view!=="inbox"){view="inbox";render();return true}
