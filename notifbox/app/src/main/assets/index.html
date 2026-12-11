@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bildirim Kutusu</title>
+<style>
+:root{--bg:#0d0e14;--panel:#1a1b21;--line:#2c2d36;--text:#eceefa;--mute:#8d90a6;--ac1:#6670bd;--ac2:#404a85;--grad:linear-gradient(135deg,var(--ac1),var(--ac2));--font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--font);overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.app{height:100%;display:flex;flex-direction:column;gap:12px;padding:12px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px;border:1px solid var(--line);border-radius:26px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:20px;background:var(--panel);border:1px solid var(--line);font-size:13px;color:var(--mute)}
+.tab svg{width:20px;height:20px}
+.tab[aria-selected="true"]{background:var(--grad);border-color:color-mix(in srgb,var(--ac1) 55%,#fff);color:#fff}
+.view{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:2px 2px 16px}
+.view[hidden]{display:none}
+h1{font-size:20px;font-weight:650}
+.sub{font-size:13px;color:var(--mute);line-height:1.45}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;gap:12px}
+.grow{flex:1;min-width:0}
+.ico{width:40px;height:40px;border-radius:12px;background:var(--grad);display:grid;place-items:center;font-weight:700;font-size:16px;flex:none;overflow:hidden}
+.ico img{width:40px;height:40px;display:block}
+.name{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{background:var(--grad);border-radius:99px;font-size:12px;padding:3px 9px;font-weight:600}
+.msg{padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column;gap:2px;text-align:left;width:100%}
+.msg b{font-size:13px}.msg span{font-size:14px;line-height:1.4;overflow-wrap:anywhere}.msg time{font-size:11px;color:var(--mute)}
+.btn{background:var(--grad);border-radius:16px;padding:12px 16px;font-weight:600;font-size:14px;text-align:center;color:#fff}
+.btn.ghost{background:var(--panel);border:1px solid var(--line);color:var(--text)}
+.btn.sm{padding:8px 12px}
+.sw{width:46px;height:28px;border-radius:99px;background:var(--line);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw[aria-checked="true"]{background:var(--ac1)}.sw[aria-checked="true"]::after{transform:translateX(18px)}
+.empty{text-align:center;padding:36px 16px;color:var(--mute);font-size:14px;line-height:1.5}
+.hint{font-size:11px;color:var(--mute);text-align:center;line-height:1.5}
+.dh{width:100%;text-align:left;border-radius:14px}
+.pv{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chev{flex:none;color:var(--mute);transition:transform .2s}
+.dh[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.dbody{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow-y:auto}
+.sheet{position:fixed;inset:0;background:rgba(5,6,10,.72);display:flex;align-items:flex-end;z-index:5}
+.sheet[hidden]{display:none}
+.sheet>div{width:100%;background:var(--panel);border-top:1px solid var(--line);border-radius:28px 28px 0 0;padding:18px 16px 20px;display:flex;flex-direction:column;gap:10px;height:86%}
+.list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
+.opt{display:flex;align-items:center;gap:14px;padding:10px 6px;text-align:left;width:100%;font-size:16px;border-radius:14px}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--mute);flex:none;display:grid;place-items:center}
+.opt[aria-checked="true"] .dot{border-color:var(--ac1)}
+.opt[aria-checked="true"] .dot::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--ac1)}
+.chk{border-radius:7px}
+.opt[aria-checked="true"] .chk{background:var(--ac1)}
+.opt[aria-checked="true"] .chk::after{border-radius:3px;background:#fff;width:8px;height:8px}
+.q{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px 14px;outline:none;width:100%}
+.q:focus{border-color:var(--ac1)}
+.sw2{width:32px;height:32px;border-radius:11px;background:var(--grad);flex:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="tabs" role="tablist" aria-label="Bölümler">
+    <button class="tab" role="tab" aria-selected="false" data-act="tab" data-v="apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/></svg>Uygulamalar</button>
+    <button class="tab" role="tab" aria-selected="true" data-act="tab" data-v="inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/></svg>Gelen Kutusu</button>
+    <button class="tab" role="tab" aria-selected="false" data-act="tab" data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Ayarlar</button>
+  </nav>
+  <section class="view" id="v-inbox"></section>
+  <section class="view" id="v-apps" hidden></section>
+  <section class="view" id="v-set" hidden></section>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div role="dialog" aria-label="Uygulama seç">
+    <h1>Uygulama seç</h1>
+    <p class="sub">Bildirimleri bu kutuda toplanacak uygulamaları işaretle.</p>
+    <input class="q" id="q" type="search" placeholder="Uygulama ara" autocomplete="off">
+    <div class="list" id="catalog"></div>
+    <button class="btn" data-act="add-close">Bitti</button>
+  </div>
+</div>
+
+<div class="sheet" id="tsheet" hidden>
+  <div role="dialog" aria-label="Tema rengi">
+    <h1>Tema rengi</h1>
+    <div class="list" id="themes" role="radiogroup" aria-label="Tema rengi"></div>
+    <button class="btn ghost" data-act="theme-close">Kapat</button>
+  </div>
+</div>
+
+<script>
+var TH=[["Gece","#6670bd"],["Okyanus","#2f7fc1"],["Zümrüt","#2e9d6e"],["Gül","#c2456a"],["Lavanta","#8b78d0"],["Gün batımı","#e0713f"],["Bakır","#b8693d"],["Bordo","#a02c48"],["Orman","#3f8a4a"],["Buz","#6fb8d8"],["Nane","#4fc3a1"],["Mürekkep","#3b4a8c"],["Kehribar","#d9962b"],["Şeftali","#e8896a"],["Toprak","#8a6a4a"],["Siber","#19c9d8"],["Kuzey ışığı","#3fd1a0"],["Zeytin altını","#a8a043"],["Pudra pembe","#d68fa6"],["Kiremit","#b5503a"],["Yağ yeşili","#7d9a3f"],["Şarap","#7a2840"],["Kızıl turuncu","#e0502a"],["Vista Blue","#7d9fd6"],["Mindaro","#c9e265"],["Cocoa Dust","#8a6b5c"],["Oat Silk","#c8b79a"],["Lavender Blush","#c9a8d8"],["Blush","#e2a0a8"],["Dun","#b09a78"],["Walnut Brown","#6b4a36"],["Moss","#6b7f4a"],["Eggshell","#d8cfb8"],["Vanilla","#e3d3a0"],["Rose Taupe","#8f6b73"],["Kömür","#4a4f5c"]];
+var S={perm:false,hide:true,theme:0,apps:[],items:[]},view="inbox",openPkg=null,INST=[],lastBg="";
+function el(i){return document.getElementById(i)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function load(){try{S=JSON.parse(Native.state())}catch(e){}}
+function toHsl(x){var r=parseInt(x.substr(1,2),16)/255,g=parseInt(x.substr(3,2),16)/255,b=parseInt(x.substr(5,2),16)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,h=0,s=0,d=mx-mn;
+ if(d){s=d/(1-Math.abs(2*l-1));h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return[Math.round(h),Math.round(s*100),Math.round(l*100)]}
+function hx(h,s,l){s/=100;l/=100;var a=s*Math.min(l,1-l);function f(n){var k=(n+h/30)%12,c=l-a*Math.max(Math.min(k-3,9-k,1),-1);return("0"+Math.round(255*c).toString(16)).slice(-2)}return"#"+f(0)+f(8)+f(4)}
+function applyTheme(){
+ var t=TH[S.theme|0]||TH[0],c=toHsl(t[1]),h=c[0],s=Math.min(c[1],70),l=Math.max(40,Math.min(58,c[2])),st=document.documentElement.style;
+ st.setProperty("--ac1","hsl("+h+","+s+"%,"+l+"%)");st.setProperty("--ac2","hsl("+h+","+s+"%,"+(l-16)+"%)");
+ st.setProperty("--bg","hsl("+h+",24%,6%)");st.setProperty("--panel","hsl("+h+",18%,11%)");
+ st.setProperty("--line","hsl("+h+",14%,20%)");st.setProperty("--mute","hsl("+h+",10%,62%)");
+ var bg=hx(h,24,6);if(bg!==lastBg){lastBg=bg;try{Native.setBars(bg)}catch(e){}}}
+function fmt(ts){var d=new Date(ts),n=new Date(),p=function(x){return("0"+x).slice(-2)},t=p(d.getHours())+":"+p(d.getMinutes());
+ return d.toDateString()===n.toDateString()?t:p(d.getDate())+"."+p(d.getMonth()+1)+" "+t}
+function ico(a){return a.icon?'<div class="ico"><img alt="" src="'+a.icon+'"></div>':'<div class="ico">'+esc((a.label||"?").charAt(0).toUpperCase())+'</div>'}
+
+function inbox(){
+ var by={};S.items.forEach(function(x){(by[x.p]=by[x.p]||[]).push(x)});
+ var list=S.apps.filter(function(a){return by[a.p]}).sort(function(a,b){return by[b.p][0].id-by[a.p][0].id});
+ var h='<div class="row"><div class="grow"><h1>Gelen Kutusu</h1><p class="sub">'+(S.hide?'Üst panel sessiz, her şey burada.':'Üst panel de bildirim gösteriyor.')+'</p></div>'+(list.length?'<button class="btn ghost sm" data-act="clear-all">Temizle</button>':'')+'</div>';
+ if(!S.perm)h+='<div class="card"><div class="name">Bildirim erişimi gerekli</div><p class="sub">Bildirimleri yakalayabilmem için Bildirim Kutusu\'na erişim izni vermelisin.</p><button class="btn" data-act="perm">İzni aç</button></div>';
+ if(!S.apps.length)h+='<div class="empty">Henüz uygulama seçmedin.<br>Bildirimlerini toplamak istediğin uygulamaları seç.</div><button class="btn" data-act="add-open">Uygulama seç</button>';
+ else if(!list.length)h+='<div class="empty">Henüz bildirim yok.<br>Seçtiğin uygulamalardan gelenler burada toplanır.</div>';
+ list.forEach(function(a){
+  var l=by[a.p],open=openPkg===a.p;
+  h+='<div class="card"><button class="row dh" data-act="drawer" data-v="'+esc(a.p)+'" aria-expanded="'+open+'">'+ico(a)+'<div class="grow"><div class="name">'+esc(a.label)+'</div>'+(open?'':'<div class="sub pv">'+esc(l[0].who)+(l[0].who&&l[0].txt?': ':'')+esc(l[0].txt)+'</div>')+'</div><span class="badge">'+l.length+'</span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>';
+  if(open){h+='<div class="dbody">'+l.slice(0,100).map(function(x){return '<button class="msg" data-act="openapp" data-v="'+esc(x.p)+'"><b>'+esc(x.who)+'</b><span>'+esc(x.txt)+'</span><time>'+fmt(x.ts)+'</time></button>'}).join("")+
+   '<div class="row"><button class="btn ghost sm grow" data-act="openapp" data-v="'+esc(a.p)+'">Uygulamayı aç</button><button class="btn ghost sm grow" data-act="clear-app" data-v="'+esc(a.p)+'">Bunu temizle</button></div></div>'}
+  h+='</div>'});
+ el("v-inbox").innerHTML=h}
+
+function apps(){
+ var h='<div><h1>Uygulamalar</h1><p class="sub">Bildirimleri toplanan uygulamalar.</p></div>';
+ S.apps.forEach(function(a){h+='<div class="card"><div class="row">'+ico(a)+'<div class="grow"><div class="name">'+esc(a.label)+'</div><div class="sub" style="overflow:hidden;text-overflow:ellipsis">'+esc(a.p)+'</div></div><button class="btn ghost sm" data-act="rm-app" data-v="'+esc(a.p)+'">Kaldır</button></div></div>'});
+ if(!S.apps.length)h+='<div class="empty">Henüz uygulama eklemedin.</div>';
+ h+='<button class="btn" data-act="add-open">Uygulama ekle</button>';
+ el("v-apps").innerHTML=h}
+
+function settings(){
+ function r(act,t,d,on){return '<div class="card row"><div class="grow"><div class="name">'+t+'</div><div class="sub">'+d+'</div></div><button class="sw" data-act="'+act+'" role="switch" aria-checked="'+on+'" aria-label="'+t+'"></button></div>'}
+ el("v-set").innerHTML='<div><h1>Ayarlar</h1><p class="sub">Kutunun nasıl çalışacağını belirle.</p></div>'+
+ '<div class="card row"><div class="grow"><div class="name">Bildirim erişimi</div><div class="sub">'+(S.perm?'İzin verildi':'İzin yok, bildirimler yakalanamaz')+'</div></div><button class="btn ghost sm" data-act="perm">'+(S.perm?'Ayarlar':'İzni aç')+'</button></div>'+
+ r("hide","Üst panelde gizle","Yakalanan bildirimi sistem panelinden kaldırır",S.hide)+
+ '<button class="card row" data-act="theme-open" style="text-align:left"><div class="sw2"></div><div class="grow"><div class="name">Tema rengi</div><div class="sub">'+esc((TH[S.theme|0]||TH[0])[0])+'</div></div></button>'+
+ '<p class="hint">Bildirimler gelmiyorsa Android ayarlarından Bildirim Kutusu için pil kısıtlamasını kaldır.</p>'}
+
+function renderCat(){
+ var q=el("q").value.trim().toLowerCase(),on={};S.apps.forEach(function(a){on[a.p]=1});
+ el("catalog").innerHTML=INST.filter(function(a){return!q||a.label.toLowerCase().indexOf(q)>-1}).map(function(a){
+  return '<button class="opt" role="checkbox" aria-checked="'+(!!on[a.p])+'" data-act="toggle-app" data-v="'+esc(a.p)+'"><span class="dot chk"></span>'+ico(a)+'<span class="grow name">'+esc(a.label)+'</span></button>'}).join("")||'<p class="sub">Uygulama bulunamadı.</p>'}
+function renderThemes(){
+ el("themes").innerHTML=TH.map(function(t,i){return '<button class="opt" role="radio" aria-checked="'+(i===(S.theme|0))+'" data-act="theme-pick" data-v="'+i+'"><span class="dot"></span><span class="grow">'+t[0]+'</span></button>'}).join("")}
+
+var R={inbox:inbox,apps:apps,set:settings};
+function show(){
+ [].forEach.call(document.querySelectorAll(".tab"),function(t){t.setAttribute("aria-selected",t.dataset.v===view)});
+ ["inbox","apps","set"].forEach(function(k){el("v-"+k).hidden=k!==view});R[view]()}
+function render(){load();applyTheme();show()}
+
+document.addEventListener("click",function(e){
+ var t=e.target.closest("[data-act]");if(!t)return;var a=t.dataset.act,v=t.dataset.v;
+ if(a==="tab"){view=v;show()}
+ else if(a==="drawer"){openPkg=openPkg===v?null:v;inbox()}
+ else if(a==="openapp"){Native.openApp(v)}
+ else if(a==="clear-app"){Native.clear(v);render()}
+ else if(a==="clear-all"){Native.clear("");render()}
+ else if(a==="perm"){Native.openAccess()}
+ else if(a==="hide"){Native.setHide(!S.hide);render()}
+ else if(a==="rm-app"){Native.setApp(v,false);render()}
+ else if(a==="add-open"){try{INST=JSON.parse(Native.installed())}catch(x){INST=[]}el("q").value="";renderCat();el("sheet").hidden=false}
+ else if(a==="add-close"){el("sheet").hidden=true;render()}
+ else if(a==="toggle-app"){var on=t.getAttribute("aria-checked")!=="true";Native.setApp(v,on);load();t.setAttribute("aria-checked",on)}
+ else if(a==="theme-open"){renderThemes();el("tsheet").hidden=false}
+ else if(a==="theme-pick"){Native.setTheme(+v);load();applyTheme();renderThemes()}
+ else if(a==="theme-close"){el("tsheet").hidden=true;render()}
+});
+el("q").addEventListener("input",renderCat);
+window.nbRefresh=function(){if(!el("sheet").hidden||!el("tsheet").hidden)return;render()};
+window.nbBack=function(){
+ if(!el("tsheet").hidden){el("tsheet").hidden=true;render();return true}
+ if(!el("sheet").hidden){el("sheet").hidden=true;render();return true}
+ if(view!=="inbox"){view="inbox";render();return true}
+ if(openPkg){openPkg=null;render();return true}
+ return false};
+render();
+</script>
+</body>
+</html>
