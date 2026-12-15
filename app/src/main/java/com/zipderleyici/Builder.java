@@ -7,6 +7,8 @@ import android.security.keystore.KeyProperties;
 import com.android.apksig.ApkSigner;
 import com.android.tools.r8.*;
 import java.io.*;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.security.*;
 import java.security.cert.X509Certificate;
 import java.util.*;
@@ -36,7 +38,7 @@ class Builder {
         File signed = new File(work, "signed.apk");
         if (p.getBoolean("fast", true) && last.isFile() && hash.equals(cache.getString("hash", ""))) {
             log.accept("Değişiklik yok: önbellekteki APK kullanılıyor");
-            java.nio.file.Files.copy(last.toPath(), signed.toPath());
+            Files.copy(last.toPath(), signed.toPath());
             return signed;
         }
         long start = System.currentTimeMillis();
@@ -104,7 +106,7 @@ class Builder {
         File unsigned = new File(work, "unsigned.apk");
         pack(base, dex, unsigned);
         sign(unsigned, signed);
-        java.nio.file.Files.copy(signed.toPath(), last.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        Files.copy(signed.toPath(), last.toPath(), StandardCopyOption.REPLACE_EXISTING);
         cache.edit().putString("hash", hash).apply();
         log.accept("Süre: " + (System.currentTimeMillis() - start) / 1000 + " sn");
         if (p.getBoolean("clean", true)) {
@@ -175,7 +177,7 @@ class Builder {
         if (k.isFile() != c.isFile()) throw new IOException("Anahtar ve sertifika birlikte yüklenmeli");
         if (k.isFile()) {
             key = KeyFactory.getInstance("RSA").generatePrivate(
-                    new java.security.spec.PKCS8EncodedKeySpec(java.nio.file.Files.readAllBytes(k.toPath())));
+                    new java.security.spec.PKCS8EncodedKeySpec(Files.readAllBytes(k.toPath())));
             try (InputStream i = new FileInputStream(c)) {
                 cert = (X509Certificate) java.security.cert.CertificateFactory.getInstance("X.509").generateCertificate(i);
             }
