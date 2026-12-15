@@ -1,0 +1,7 @@
+.gradle/
+build/
+app/src/main/assets/
+app/src/main/jniLibs/
+*.pk8
+*.pem
+*.jks

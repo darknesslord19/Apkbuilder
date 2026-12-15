@@ -1,0 +1,27 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.zipderleyici'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.zipderleyici'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '0.1'
+        ndk { abiFilters 'arm64-v8a' }
+    }
+    // aapt2'nin telefonda calisabilmesi icin diske cikarilmasi gerekir
+    lint { checkReleaseBuilds false }
+    packaging {
+        jniLibs { useLegacyPackaging true; keepDebugSymbols += '**/libaapt2.so' }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+dependencies {
+    implementation 'org.eclipse.jdt.core.compiler:ecj:4.6.1'
+    implementation 'com.android.tools:r8:8.7.18'
+    implementation 'com.android.tools.build:apksig:8.7.3'
+}
