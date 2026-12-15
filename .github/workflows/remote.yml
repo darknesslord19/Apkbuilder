@@ -1,0 +1,45 @@
+name: Uzaktan derle
+on:
+  push:
+    branches: [zip-derleyici-istek]
+    paths: [request.json]
+# baskasinin kodu calisir: depoya yazma yetkisi ve sir verilmez
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Istegi oku
+        id: req
+        run: |
+          repo=$(jq -r .repo request.json); ref=$(jq -r .ref request.json); release=$(jq -r .release request.json)
+          [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "error: gecersiz depo"; exit 1; }
+          [[ "$ref" =~ ^[A-Za-z0-9_./-]*$ ]] || { echo "error: gecersiz dal"; exit 1; }
+          [ "$release" = true ] && task=assembleRelease || task=assembleDebug
+          printf 'repo=%s\nref=%s\ntask=%s\n' "$repo" "$ref" "$task" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.req.outputs.repo }}
+          ref: ${{ steps.req.outputs.ref }}
+          path: src
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9', cache-disabled: true }
+      - name: Derle
+        working-directory: src
+        env:
+          TASK: ${{ steps.req.outputs.task }}
+        run: |
+          [ -f settings.gradle ] || [ -f settings.gradle.kts ] || [ -f build.gradle ] || [ -f build.gradle.kts ] || { echo "error: Gradle projesi degil"; exit 1; }
+          if [ -f gradlew ]; then bash gradlew $TASK --no-daemon; else gradle $TASK --no-daemon; fi
+          apk=$(find . -path '*/build/outputs/apk/*' -name '*.apk' | head -n1)
+          [ -n "$apk" ] || { echo "error: APK uretilmedi"; exit 1; }
+          cp "$apk" ../app.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: app.apk, retention-days: 1 }
