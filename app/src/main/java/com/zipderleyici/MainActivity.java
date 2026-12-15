@@ -1,17 +1,20 @@
 package com.zipderleyici;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.DocumentsContract;
 import android.view.Gravity;
 import android.view.View;
+import android.view.Window;
 import android.view.WindowManager;
 import android.widget.*;
 import java.io.*;
@@ -231,31 +234,90 @@ public class MainActivity extends Activity {
         s.setBackground(box(card, card));
         s.setPadding(dp(16), dp(16), dp(16), dp(16));
         s.setChecked(p.getBoolean(key, def));
+        int[][] states = {{android.R.attr.state_checked}, {}};
+        s.setThumbTintList(new ColorStateList(states, new int[]{a1, Color.parseColor("#9A9AA2")}));
+        s.setTrackTintList(new ColorStateList(states, new int[]{a1, line}));
         s.setOnCheckedChangeListener((v, on) -> p.edit().putBoolean(key, on).apply());
         add(parent, s);
     }
 
+    /** Temaya uyumlu pencere: koyu kart, yuvarlak kose */
+    private Dialog sheet(String title, View body) {
+        Dialog d = new Dialog(this);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout box = column();
+        box.setBackground(box(card, card));
+        box.setPadding(dp(16), dp(18), dp(16), dp(16));
+        TextView t = text(title, 20);
+        t.setPadding(dp(4), 0, 0, dp(4));
+        box.addView(t);
+        box.addView(body);
+        d.setContentView(box);
+        d.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        d.getWindow().setDimAmount(0.75f);
+        d.show();
+        d.getWindow().setLayout(getResources().getDisplayMetrics().widthPixels - dp(40), -2);
+        return d;
+    }
+
     private void choice(LinearLayout parent, String title, String key, String def, String... items) {
-        add(parent, row(title, p.getString(key, def), v -> new AlertDialog.Builder(this)
-                .setTitle(title)
-                .setItems(items, (d, i) -> { p.edit().putString(key, items[i]).apply(); draw(); })
-                .show()));
+        add(parent, row(title, p.getString(key, def), v -> {
+            LinearLayout list = column();
+            ScrollView scroll = new ScrollView(this);
+            scroll.addView(list);
+            Dialog d = sheet(title, scroll);
+            for (int i = 0; i < items.length; i++) {
+                String item = items[i];
+                boolean on = item.equals(p.getString(key, def));
+                TextView o = chip(item, on ? a1 : bg, on ? a2 : bg, x -> {
+                    p.edit().putString(key, item).apply();
+                    d.dismiss();
+                    draw();
+                });
+                o.setGravity(Gravity.CENTER_VERTICAL);
+                o.setPadding(dp(16), 0, dp(16), 0);
+                o.setMinHeight(dp(46));
+                o.setElevation(0);
+                if (key.equals("accent")) {
+                    GradientDrawable dot = new GradientDrawable();
+                    dot.setShape(GradientDrawable.OVAL);
+                    dot.setColor(Color.parseColor(TOP[i]));
+                    dot.setStroke(dp(1), Color.WHITE);
+                    dot.setBounds(0, 0, dp(18), dp(18));
+                    o.setCompoundDrawables(dot, null, null, null);
+                    o.setCompoundDrawablePadding(dp(12));
+                }
+                LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-1, -2);
+                l.topMargin = dp(8);
+                list.addView(o, l);
+            }
+        }));
     }
 
     private void input(LinearLayout parent, String title, String key, String def) {
         add(parent, row(title, p.getString(key, def), v -> {
+            LinearLayout body = column();
             EditText e = new EditText(this);
             e.setSingleLine();
             e.setText(p.getString(key, def));
-            new AlertDialog.Builder(this).setTitle(title).setView(e)
-                    .setPositiveButton("Tamam", (d, i) -> {
-                        String val = e.getText().toString().trim();
-                        if (key.equals("vcode") && !val.matches("[1-9][0-9]{0,8}")) val = def;
-                        if (key.equals("apkName")) val = val.replaceAll("[/\\\\:*?\"<>|]", "_");
-                        p.edit().putString(key, val.isEmpty() ? def : val).apply();
-                        draw();
-                    })
-                    .setNegativeButton("İptal", null).show();
+            e.setTextColor(Color.parseColor("#ECECF1"));
+            e.setBackground(box(bg, bg));
+            e.setPadding(dp(16), dp(14), dp(16), dp(14));
+            add(body, e);
+            LinearLayout buttons = new LinearLayout(this);
+            add(body, buttons);
+            Dialog d = sheet(title, body);
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, dp(48), 1);
+            l.rightMargin = dp(10);
+            buttons.addView(chip("İptal", bg, bg, x -> d.dismiss()), l);
+            buttons.addView(action("Tamam", true, x -> {
+                String val = e.getText().toString().trim();
+                if (key.equals("vcode") && !val.matches("[1-9][0-9]{0,8}")) val = def;
+                if (key.equals("apkName")) val = val.replaceAll("[/\\\\:*?\"<>|]", "_");
+                p.edit().putString(key, val.isEmpty() ? def : val).apply();
+                d.dismiss();
+                draw();
+            }), new LinearLayout.LayoutParams(0, dp(48), 1));
         }));
     }
 
