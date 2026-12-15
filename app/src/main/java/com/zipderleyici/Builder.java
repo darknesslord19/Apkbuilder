@@ -105,7 +105,7 @@ class Builder {
         log.accept("5/5 Paketleniyor ve imzalanıyor");
         File unsigned = new File(work, "unsigned.apk");
         pack(base, dex, unsigned);
-        sign(unsigned, signed);
+        sign(unsigned, signed, true);
         Files.copy(signed.toPath(), last.toPath(), StandardCopyOption.REPLACE_EXISTING);
         cache.edit().putString("hash", hash).apply();
         log.accept("Süre: " + (System.currentTimeMillis() - start) / 1000 + " sn");
@@ -170,7 +170,7 @@ class Builder {
         }
     }
 
-    private void sign(File in, File out) throws Exception {
+    void sign(File in, File out, boolean ownMinSdk) throws Exception {
         PrivateKey key;
         X509Certificate cert;
         File k = new File(ctx.getFilesDir(), "key.pk8"), c = new File(ctx.getFilesDir(), "cert.pem");
@@ -198,9 +198,10 @@ class Builder {
         }
         ApkSigner.SignerConfig signer = new ApkSigner.SignerConfig.Builder("debug",
                 key, Collections.singletonList(cert)).build();
-        new ApkSigner.Builder(Collections.singletonList(signer))
-                .setInputApk(in).setOutputApk(out)
-                .setMinSdkVersion(Integer.parseInt(p.getString("minSdk", "26")))
+        ApkSigner.Builder apksigner = new ApkSigner.Builder(Collections.singletonList(signer));
+        // baskasinin APK'sinda minSdk kendi manifestinden okunur
+        if (ownMinSdk) apksigner.setMinSdkVersion(Integer.parseInt(p.getString("minSdk", "26")));
+        apksigner.setInputApk(in).setOutputApk(out)
                 .setV1SigningEnabled(p.getBoolean("v1", true)).setV2SigningEnabled(true)
                 .setV3SigningEnabled(p.getBoolean("v3", true))
                 .build().sign();

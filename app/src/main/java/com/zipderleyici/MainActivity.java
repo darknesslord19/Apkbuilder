@@ -11,6 +11,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.InputType;
 import android.provider.DocumentsContract;
 import android.view.Gravity;
 import android.view.View;
@@ -71,8 +72,17 @@ public class MainActivity extends Activity {
         head.addView(gear, new LinearLayout.LayoutParams(dp(52), dp(48)));
         root.addView(head);
 
-        if (settings) drawSettings(root); else drawMain(root);
-        setContentView(root);
+        if (settings) {
+            drawSettings(root);
+            setContentView(root);
+        } else {
+            drawMain(root);
+            ScrollView page = new ScrollView(this);
+            page.setBackgroundColor(bg);
+            page.setFillViewport(true);
+            page.addView(root);
+            setContentView(page);
+        }
     }
 
     private void drawMain(LinearLayout root) {
@@ -82,7 +92,10 @@ public class MainActivity extends Activity {
                     .addCategory(Intent.CATEGORY_OPENABLE), PICK);
         }));
         add(root, row("APK kayıt yeri", folderName(), v -> pickFolder()));
-        add(root, action("Derle", zip != null && !busy, v -> compile()));
+        add(root, action("ZIP'i telefonda derle", zip != null && !busy, v -> compile(false)));
+        input(root, "GitHub deposu (kullanıcı/depo)", "ghRepo", "");
+        input(root, "Dal (boş: varsayılan)", "ghRef", "");
+        add(root, action("GitHub'da derle", !busy, v -> compile(true)));
 
         LinearLayout two = new LinearLayout(this);
         TextView save = action("Kaydet", apk != null && !busy, v -> saveAs());
@@ -100,13 +113,17 @@ public class MainActivity extends Activity {
         logScroll.setBackground(box(card, card));
         logScroll.setPadding(dp(14), dp(12), dp(14), dp(12));
         logScroll.addView(logView);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 0, 1);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(220));
         lp.topMargin = dp(12);
         root.addView(logScroll, lp);
     }
 
     private void drawSettings(LinearLayout root) {
         LinearLayout list = column();
+        section(list, "GitHub");
+        input(list, "Derleme deposu", "ghBuilder", "darknesslord19/Apkbuilder");
+        add(list, row("Erişim anahtarı (token)", secret().isEmpty() ? "Girilmedi" : "Kayıtlı", v -> editToken()));
+
         section(list, "Görünüm");
         choice(list, "Tema", "theme", "Dark", "Dark", "Mavi Dark");
         choice(list, "Tema rengi", "accent", "Kırmızı", NAMES);
@@ -321,6 +338,29 @@ public class MainActivity extends Activity {
         }));
     }
 
+    private String secret() { return getSharedPreferences("gh", MODE_PRIVATE).getString("token", ""); }
+
+    private void editToken() {
+        LinearLayout body = column();
+        EditText e = new EditText(this);
+        e.setSingleLine();
+        e.setHint("github_pat_…");
+        e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        e.setTextColor(Color.parseColor("#ECECF1"));
+        e.setHintTextColor(Color.GRAY);
+        e.setBackground(box(bg, bg));
+        e.setPadding(dp(16), dp(14), dp(16), dp(14));
+        add(body, e);
+        TextView ok = action("Kaydet", true, null);
+        add(body, ok);
+        Dialog d = sheet("Erişim anahtarı", body);
+        ok.setOnClickListener(v -> {
+            getSharedPreferences("gh", MODE_PRIVATE).edit().putString("token", e.getText().toString().trim()).apply();
+            d.dismiss();
+            draw();
+        });
+    }
+
     private String key(String file) { return new File(getFilesDir(), file).isFile() ? "Yüklendi" : "Seçilmedi"; }
 
     private void pickFile(int req) {
@@ -391,7 +431,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void compile() {
+    private void compile(boolean remote) {
         busy = true;
         apk = null;
         saved = null;
@@ -400,7 +440,14 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             File result = null;
             try {
-                result = new Builder(getApplicationContext(), this::append).build(zip);
+                if (remote) {
+                    if (secret().isEmpty()) throw new IOException("Ayarlar → GitHub bölümünden erişim anahtarı gir");
+                    result = new GitHub(getApplicationContext(), this::append,
+                            p.getString("ghBuilder", "darknesslord19/Apkbuilder"), secret())
+                            .build(p.getString("ghRepo", ""), p.getString("ghRef", ""), p.getBoolean("release", false));
+                } else {
+                    result = new Builder(getApplicationContext(), this::append).build(zip);
+                }
                 append("Başarılı!");
             } catch (Throwable e) {
                 append("HATA: " + e);
