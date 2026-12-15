@@ -4,7 +4,7 @@ on:
     branches: [zip-derleyici]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,3 +35,10 @@ jobs:
         with:
           name: ZipDerleyici-apk
           path: out
+      - name: Imzasiz APK'yi zip-derleyici-apk dalina koy
+        run: |
+          cd out
+          git init -q && git checkout -q -b zip-derleyici-apk
+          git config user.email ci@example.com && git config user.name ci
+          git add . && git commit -qm "apk ${{ github.sha }}"
+          git push -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git zip-derleyici-apk
