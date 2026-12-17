@@ -53,6 +53,8 @@ class Builder {
         File java = new File(main, "java");
         if (!java.isDirectory()) java = new File(main, "src");
 
+        prepareGradle(main, java, manifest);
+
         File androidJar = asset("android.jar");
         File stubs = asset("core-lambda-stubs.jar");
         String aapt2 = ctx.getApplicationInfo().nativeLibraryDir + "/libaapt2.so";
@@ -113,6 +115,35 @@ class Builder {
             for (File f : new File[]{src, gen, classes, dex, base, compiled, unsigned}) delete(f);
         }
         return signed;
+    }
+
+    /** Gradle projesi: uyumsuzlari bastan bildir, paket adini build.gradle'dan al. */
+    private void prepareGradle(File main, File java, File manifest) throws IOException {
+        File module = main.getParentFile() == null ? null : main.getParentFile().getParentFile();
+        if (module == null) return;
+        File gradle = new File(module, "build.gradle");
+        if (!gradle.isFile()) gradle = new File(module, "build.gradle.kts");
+        if (!gradle.isFile()) return;
+        String text = new String(Files.readAllBytes(gradle.toPath()), "UTF-8")
+                .replaceAll("(?s)/\\*.*?\\*/", "").replaceAll("(?m)^\\s*//.*$", "");
+
+        List<String> kotlin = new ArrayList<>();
+        collect(java, ".kt", kotlin);
+        boolean libraries = java.util.regex.Pattern
+                .compile("(?m)^\\s*(implementation|api)\\b").matcher(text).find();
+        if (!kotlin.isEmpty() || libraries) {
+            throw new IOException("Bu proje " + (kotlin.isEmpty() ? "harici kütüphane" : "Kotlin")
+                    + " kullanıyor, telefonda derlenemez. Ana ekrandaki \"GitHub'da derle\" seçeneğini kullan.");
+        }
+
+        String xml = new String(Files.readAllBytes(manifest.toPath()), "UTF-8");
+        if (xml.matches("(?s).*<manifest[^>]*\\spackage\\s*=.*")) return;
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("(?:namespace|applicationId)\\s*=?\\s*[\"']([A-Za-z][\\w.]*)[\"']").matcher(text);
+        if (!m.find()) throw new IOException("Paket adı build.gradle içinde bulunamadı");
+        Files.write(manifest.toPath(),
+                xml.replaceFirst("<manifest\\b", "<manifest package=\"" + m.group(1) + "\"").getBytes("UTF-8"));
+        log.accept("Paket adı: " + m.group(1));
     }
 
     private void run(String... cmd) throws Exception {
