@@ -13,6 +13,8 @@ import java.security.*;
 import java.security.cert.X509Certificate;
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.zip.*;
 
 /** ZIP -> aapt2 -> ecj -> d8 -> imzali APK */
@@ -129,7 +131,7 @@ class Builder {
 
         List<String> kotlin = new ArrayList<>();
         collect(java, ".kt", kotlin);
-        boolean libraries = java.util.regex.Pattern
+        boolean libraries = Pattern
                 .compile("(?m)^\\s*(implementation|api)\\b").matcher(text).find();
         if (!kotlin.isEmpty() || libraries) {
             throw new IOException("Bu proje " + (kotlin.isEmpty() ? "harici kütüphane" : "Kotlin")
@@ -138,7 +140,7 @@ class Builder {
 
         String xml = new String(Files.readAllBytes(manifest.toPath()), "UTF-8");
         if (xml.matches("(?s).*<manifest[^>]*\\spackage\\s*=.*")) return;
-        java.util.regex.Matcher m = java.util.regex.Pattern
+        Matcher m = Pattern
                 .compile("(?:namespace|applicationId)\\s*=?\\s*[\"']([A-Za-z][\\w.]*)[\"']").matcher(text);
         if (!m.find()) throw new IOException("Paket adı build.gradle içinde bulunamadı");
         Files.write(manifest.toPath(),
